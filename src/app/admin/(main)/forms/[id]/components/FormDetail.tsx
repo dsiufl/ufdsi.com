@@ -25,9 +25,9 @@ import SubmissionsTable from './SubmissionsTable';
 import FormSettingsPanel from './FormSettingsPanel';
 import { PageHeader } from '../../../components/PageHeader';
 import { Pill } from '../../../components/DataTable';
+import { card } from '../../../components/Section';
 
 const statusTone = { draft: 'brand', open: 'green', closed: 'gray' } as const;
-const card = 'rounded-[24px] border bg-card shadow-[0_1px_3px_rgba(16,24,40,0.05)]';
 
 export default function FormDetail({ form: initial }: { form: EventForm }) {
     const [form, setForm] = useState<EventForm>(initial);

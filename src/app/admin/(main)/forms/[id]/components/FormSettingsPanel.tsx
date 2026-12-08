@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, type ReactNode } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { EventForm } from '@/types/db';
+import { Row, Section } from '../../../components/Section';
 
 export default function FormSettingsPanel({
     form,
@@ -144,27 +145,6 @@ export default function FormSettingsPanel({
                     </Button>
                 </Row>
             </Section>
-        </div>
-    );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-    return (
-        <section className="rounded-[24px] border bg-card shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-            <h2 className="m-0 border-b px-6 py-4 text-base font-semibold">{title}</h2>
-            <div className="divide-y">{children}</div>
-        </section>
-    );
-}
-
-function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-    return (
-        <div className="grid gap-3 px-6 py-4 sm:grid-cols-[240px_1fr] sm:items-center">
-            <div>
-                <div className="text-sm font-medium">{label}</div>
-                {hint && <div className="mt-0.5 text-[13px] text-muted-foreground">{hint}</div>}
-            </div>
-            <div className="flex justify-start sm:max-w-md">{children}</div>
         </div>
     );
 }
