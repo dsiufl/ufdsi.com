@@ -24,7 +24,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { DataTable, Pill, RowActions, type Column } from '../../components/DataTable';
 
 const statusLabel: Record<FormStatus, string> = { draft: 'Draft', open: 'Open', closed: 'Closed' };
-const statusTone: Record<FormStatus, 'green' | 'violet' | 'gray'> = { draft: 'violet', open: 'green', closed: 'gray' };
+const statusTone: Record<FormStatus, 'green' | 'brand' | 'gray'> = { draft: 'brand', open: 'green', closed: 'gray' };
 
 function capacityOf(f: EventForm) {
     return f.capacity ? <span className="text-muted-foreground"> / {f.capacity}</span> : null;

@@ -46,7 +46,7 @@ export type AdminNavItem = {
 type OpenForm = { id: string; title: string };
 
 // same order everywhere so a form keeps its color
-export const DOT_COLORS = ["bg-violet-500", "bg-blue-600", "bg-teal-400", "bg-amber-400", "bg-rose-400", "bg-emerald-500"];
+export const DOT_COLORS = ["bg-[#ff5722]", "bg-[#0021a5]", "bg-amber-400", "bg-sky-500", "bg-teal-500", "bg-rose-400"];
 
 const ORDER = ["dashboard", "forms", "workshops", "symposium", "news", "projects", "templates", "users"];
 

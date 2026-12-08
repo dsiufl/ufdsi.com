@@ -224,7 +224,8 @@ export function DataTable<T extends { id: string | number }>({
 
 // tinted pill like the status column in the reference
 const PILL = {
-  violet: "bg-violet-50 text-violet-700",
+  brand: "bg-[#0021a5]/[0.07] text-[#0021a5]",
+  orange: "bg-[#ff5722]/10 text-[#c2410c]",
   green: "bg-emerald-50 text-emerald-700",
   red: "bg-rose-50 text-rose-700",
   gray: "bg-muted text-muted-foreground",

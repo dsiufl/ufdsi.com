@@ -19,7 +19,7 @@ const columns: Column<Article>[] = [
             </div>
         ),
     },
-    { key: "category", header: "Category", sortValue: (a) => a.category, cell: (a) => <Pill tone="violet">{a.category}</Pill> },
+    { key: "category", header: "Category", sortValue: (a) => a.category, cell: (a) => <Pill tone="brand">{a.category}</Pill> },
     {
         key: "featured",
         header: "Homepage",

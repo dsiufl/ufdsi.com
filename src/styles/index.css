@@ -59,7 +59,7 @@
     --sidebar-border: 220 13% 82%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
-  /* admin gets its own quieter palette. :has() so dialogs and menus portaled to body pick it up too */
+  /* admin uses the DSI orange for actions and UF blue for highlights. :has() so dialogs and menus portaled to body pick it up too */
   :root:has(.admin-root) {
     --background: 0 0% 100%;
     --foreground: 240 10% 10%;
@@ -67,26 +67,26 @@
     --card-foreground: 240 10% 10%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 10%;
-    --primary: 248 72% 62%;
+    --primary: 15 84% 44%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 248 100% 97%;
-    --secondary-foreground: 248 60% 50%;
+    --secondary: 228 70% 96%;
+    --secondary-foreground: 228 100% 32%;
     --muted: 240 10% 97%;
     --muted-foreground: 240 5% 48%;
-    --accent: 248 60% 97%;
+    --accent: 228 50% 97%;
     --accent-foreground: 240 10% 10%;
     --border: 240 8% 92%;
     --input: 240 8% 89%;
-    --ring: 248 72% 62%;
+    --ring: 228 100% 32%;
     --radius: 0.75rem;
     --sidebar-background: 0 0% 100%;
     --sidebar-foreground: 240 8% 18%;
-    --sidebar-primary: 248 72% 62%;
+    --sidebar-primary: 15 84% 44%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 248 60% 97.5%;
+    --sidebar-accent: 228 60% 96.5%;
     --sidebar-accent-foreground: 240 10% 10%;
     --sidebar-border: 240 8% 92%;
-    --sidebar-ring: 248 72% 62%;
+    --sidebar-ring: 228 100% 32%;
   }
 
   .dark {

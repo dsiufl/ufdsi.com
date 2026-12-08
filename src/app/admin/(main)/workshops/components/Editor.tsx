@@ -143,7 +143,7 @@ export default function Editor({workshops}: {workshops: Workshop[]}) {
                         key: "status",
                         header: "Status",
                         sortValue: (w) => (new Date(w.datetime) > new Date() ? 0 : 1),
-                        cell: (w) => (new Date(w.datetime) > new Date() ? <Pill tone="violet">Upcoming</Pill> : <Pill>Past</Pill>),
+                        cell: (w) => (new Date(w.datetime) > new Date() ? <Pill tone="brand">Upcoming</Pill> : <Pill>Past</Pill>),
                     },
                     { key: "location", header: "Location", sortValue: (w) => w.location ?? "", cell: (w) => <span className="text-muted-foreground">{w.location}</span> },
                     {

@@ -37,7 +37,7 @@ type FormRow = {
 };
 
 const GROUPS = [
-  { status: "open", label: "Open", pill: "bg-teal-100 text-teal-800" },
+  { status: "open", label: "Open", pill: "bg-[#ff5722]/10 text-[#c2410c]" },
   { status: "draft", label: "Draft", pill: "bg-muted text-foreground" },
   { status: "closed", label: "Closed", pill: "bg-muted text-muted-foreground" },
 ] as const;
@@ -101,7 +101,7 @@ function FormGroup({
                 <span className="truncate">{f.title}</span>
               </span>
               <span className="flex items-center justify-end gap-2 whitespace-nowrap tabular-nums">
-                {f.thisWeek > 0 && <Pill tone="violet">+{f.thisWeek} this week</Pill>}
+                {f.thisWeek > 0 && <Pill tone="brand">+{f.thisWeek} this week</Pill>}
                 <span>
                   {f.responses}
                   {f.capacity ? <span className="text-muted-foreground"> / {f.capacity}</span> : null}

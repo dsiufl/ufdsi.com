@@ -61,7 +61,7 @@ export default function Main({ symposiums, token }: { symposiums: Symposium[]; t
                     {
                         key: "status",
                         header: "Status",
-                        cell: (s) => (s.date && new Date(s.date) > new Date() ? <Pill tone="violet">Upcoming</Pill> : <Pill>Past</Pill>),
+                        cell: (s) => (s.date && new Date(s.date) > new Date() ? <Pill tone="brand">Upcoming</Pill> : <Pill>Past</Pill>),
                     },
                     { key: "go", header: "", className: "w-10", cell: () => <ChevronRight className="size-4 text-muted-foreground" /> },
                 ]}
