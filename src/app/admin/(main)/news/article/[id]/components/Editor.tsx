@@ -75,9 +75,9 @@ export default function Editor({article}: {article: Article}) {
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
-                        <DropdownMenuItem className="hover:cursor-pointer hover:bg-amber-50 hover:dark:bg-gray-700/30" onClick={() => setCategory("Articles")}>Article</DropdownMenuItem>
-                        <DropdownMenuItem className="hover:cursor-pointer hover:bg-amber-50 hover:dark:bg-gray-700/30" onClick={() => setCategory("Competition")}>Competition</DropdownMenuItem>
-                        <DropdownMenuItem className="hover:cursor-pointer hover:bg-amber-50 hover:dark:bg-gray-700/30" onClick={() => setCategory("Workshop")}>Workshop Article</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setCategory("Articles")}>Article</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setCategory("Competition")}>Competition</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setCategory("Workshop")}>Workshop Article</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
@@ -114,11 +114,11 @@ export default function Editor({article}: {article: Article}) {
                     }} />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                    <DropdownMenuItem onClick={() => ref.current?.click()} className="hover:cursor-pointer hover:bg-amber-50 hover:dark:bg-gray-700/30" >Upload image</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => ref.current?.click()}>Upload image</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => {
                         setURLWindow(true)
                         console.log("help?")
-                    }} className="hover:cursor-pointer hover:bg-amber-50 hover:dark:bg-gray-700/30" >Set image URL</DropdownMenuItem>
+                    }}>Set image URL</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
 
@@ -163,7 +163,7 @@ export default function Editor({article}: {article: Article}) {
             }
             
         </div>
-        <div className="bg-gray-200 dark:bg-gray-700 rounded-md p-4 w-[100%] min-h-[50vh]">
+        <div className="w-full min-h-[50vh] rounded-xl border bg-card p-4">
             <MDEditor
                 value={content}
                 onChange={(value) => {
