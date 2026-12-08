@@ -1,42 +1,16 @@
-"use client";
-
-import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { formatDistanceToNow } from "date-fns";
+import { ArrowRight, MapPin, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Filter,
-  LayoutGrid,
-  MoreVertical,
-  Search,
-  UserPlus,
-} from "lucide-react";
-
-const DSI_BLUE = "#0021A5";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "../components/PageHeader";
 
 export type ActivityRow = {
   id: string;
   description: string;
   created_at: string;
   table_name: string;
+  actor?: string | null;
 };
 
 export type WorkshopCard = {
@@ -49,298 +23,166 @@ export type WorkshopCard = {
   link: string | null;
 };
 
-function badgeVariantForTable(table: string) {
-  switch (table) {
-    case "people":
-      return "default";
-    case "speakers":
-      return "secondary";
-    case "symposium":
-      return "outline";
-    case "news":
-      return "outline";
-    default:
-      return "secondary";
-  }
+type OpenForm = { id: string; title: string; deadline: string | null };
+
+type Stats = { openForms: number; responses: number; workshops: number; members: number };
+
+function Stat({ label, value, href }: { label: string; value: number; href: string }) {
+  return (
+    <Link
+      href={href}
+      className="group rounded-xl border bg-card px-5 py-4 transition-colors hover:bg-muted/50"
+    >
+      <div className="text-sm text-muted-foreground">{label}</div>
+      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+    </Link>
+  );
 }
 
-function WorkshopCardItem({ workshop }: { workshop: WorkshopCard }) {
-  const upcoming = new Date(workshop.datetime) > new Date();
-  return (
-    <div
-      role={workshop.link ? "link" : undefined}
-      tabIndex={workshop.link ? 0 : undefined}
-      className={`group overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm transition hover:shadow-md ${
-        workshop.link ? "cursor-pointer" : ""
-      }`}
-      onClick={
-        workshop.link
-          ? () =>
-              window.open(
-                workshop.link!,
-                "_blank",
-                "noopener,noreferrer",
-              )
-          : undefined
-      }
-      onKeyDown={
-        workshop.link
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                window.open(
-                  workshop.link!,
-                  "_blank",
-                  "noopener,noreferrer",
-                );
-              }
-            }
-          : undefined
-      }
-    >
-      <div className="relative h-32 overflow-hidden">
-        <Image
-          src={workshop.cover}
-          alt=""
-          fill
-          className="object-cover opacity-90 transition group-hover:opacity-100"
-          sizes="(max-width: 768px) 100vw, 280px"
-        />
-        {!upcoming && (
-          <span className="absolute right-2 top-2 rounded-md bg-background/90 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-            Past
-          </span>
-        )}
-      </div>
-      <div className="space-y-1 p-4">
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug">
-          {workshop.title}
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          {workshop.speaker}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {new Date(workshop.datetime).toLocaleDateString()} ·{" "}
-          {new Date(workshop.datetime).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
-        </p>
-        <p className="text-xs text-muted-foreground">{workshop.location}</p>
-      </div>
-    </div>
-  );
+function initials(name: string) {
+  return name
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 }
 
 export function DashboardView({
   firstName,
-  roleLabel,
   activities,
   workshops,
+  openForms,
+  stats,
 }: {
   firstName: string;
-  roleLabel: string;
   activities: ActivityRow[];
   workshops: WorkshopCard[];
+  openForms: OpenForm[];
+  stats: Stats;
 }) {
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Record<string, boolean>>({});
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return activities;
-    return activities.filter((a) =>
-      a.description.toLowerCase().includes(q),
-    );
-  }, [activities, query]);
-
-  const upcoming = workshops.filter(
-    (w) => new Date(w.datetime) > new Date(),
-  );
-
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
-      <div className="overflow-hidden rounded-xl border border-border/80 bg-background shadow-sm">
-        <div className="border-b border-border/80 px-6 py-6 sm:px-8">
-          <Breadcrumb
-            items={[
-              { label: "Admin", href: "/admin/dashboard" },
-              { label: "Dashboard" },
-            ]}
-          />
-          <div className="mt-5 flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Hi, {firstName}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {roleLabel} · Monitor recent activity across DSI and stay on top
-              of workshops.
-            </p>
-          </div>
-        </div>
+    <>
+      <PageHeader title={`Hi, ${firstName}`} />
 
-        <div className="flex flex-col gap-4 border-b border-border/60 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">All activity</span>{" "}
-            <span className="tabular-nums text-muted-foreground">
-              {filtered.length}
-            </span>
-          </p>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-            <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search activity…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="h-9 border-border/80 pl-9"
-              />
-            </div>
-            <Button variant="outline" size="sm" className="gap-1.5" type="button">
-              <Filter className="h-4 w-4" />
-              Filters
-            </Button>
-            <Button
-              size="sm"
-              className="gap-1.5 font-medium text-white shadow-sm"
-              style={{ backgroundColor: DSI_BLUE }}
-              asChild
-            >
-              <Link href="/admin/users">
-                <UserPlus className="h-4 w-4" />
-                Add user
-              </Link>
-            </Button>
-          </div>
-        </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Open forms" value={stats.openForms} href="/admin/forms" />
+        <Stat label="Responses this week" value={stats.responses} href="/admin/forms" />
+        <Stat label="Upcoming workshops" value={stats.workshops} href="/admin/workshops" />
+        <Stat label="Users" value={stats.members} href="/admin/users" />
+      </div>
 
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border/60 hover:bg-transparent">
-                <TableHead className="w-10 pl-6 sm:pl-8" />
-                <TableHead className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Activity
-                </TableHead>
-                <TableHead className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Source
-                </TableHead>
-                <TableHead className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Time
-                </TableHead>
-                <TableHead className="w-12 pr-6 text-right sm:pr-8" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="py-12 text-center text-sm text-muted-foreground"
-                  >
-                    No activity matches your search.
-                  </TableCell>
-                </TableRow>
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-base">Recent activity</CardTitle>
+          </CardHeader>
+          <CardContent className="px-0 pb-2">
+            {activities.length === 0 ? (
+              <div className="px-6 py-10 text-center text-sm text-muted-foreground">Nothing yet.</div>
+            ) : (
+              <ul className="divide-y">
+                {activities.map((row) => (
+                  <li key={row.id} className="flex items-center gap-3 px-6 py-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
+                      {row.actor ? initials(row.actor) : <User className="size-4" />}
+                    </div>
+                    <div className="min-w-0 flex-1 text-sm">{row.description}</div>
+                    <time
+                      dateTime={row.created_at}
+                      title={new Date(row.created_at).toLocaleString()}
+                      className="shrink-0 text-xs text-muted-foreground"
+                    >
+                      {formatDistanceToNow(new Date(row.created_at), { addSuffix: true })}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-base">Upcoming workshops</CardTitle>
+              <Button asChild variant="ghost" size="sm" className="-mr-2 h-8 text-muted-foreground">
+                <Link href="/admin/workshops">
+                  All <ArrowRight />
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="pb-4">
+              {workshops.length === 0 ? (
+                <div className="py-6 text-center text-sm text-muted-foreground">None scheduled.</div>
               ) : (
-                filtered.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    className="border-border/50 hover:bg-muted/40"
-                  >
-                    <TableCell className="pl-6 sm:pl-8">
-                      <Checkbox
-                        checked={!!selected[row.id]}
-                        onCheckedChange={(v) =>
-                          setSelected((s) => ({
-                            ...s,
-                            [row.id]: v === true,
-                          }))
-                        }
-                        aria-label={`Select ${row.id}`}
-                      />
-                    </TableCell>
-                    <TableCell className="max-w-md">
-                      <p className="text-sm font-medium leading-snug text-foreground">
-                        {row.description}
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={badgeVariantForTable(row.table_name)}
-                        className="font-normal capitalize"
-                      >
-                        {row.table_name.replace(/_/g, " ")}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                      {new Date(row.created_at).toLocaleString(undefined, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </TableCell>
-                    <TableCell className="pr-6 text-right sm:pr-8">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground"
-                            aria-label="Row actions"
-                          >
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem disabled>
-                            View details
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))
+                <ul className="space-y-4">
+                  {workshops.map((w) => {
+                    const d = new Date(w.datetime);
+                    return (
+                      <li key={w.id} className="flex gap-3">
+                        <div className="flex w-11 shrink-0 flex-col items-center rounded-md border py-1">
+                          <span className="text-[10px] font-medium uppercase text-muted-foreground">
+                            {d.toLocaleDateString(undefined, { month: "short" })}
+                          </span>
+                          <span className="text-base font-semibold leading-none">{d.getDate()}</span>
+                        </div>
+                        <div className="min-w-0 text-sm">
+                          <div className="truncate font-medium">{w.title}</div>
+                          <div className="truncate text-muted-foreground">
+                            {w.speaker} ·{" "}
+                            {d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                          </div>
+                          {w.location && (
+                            <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                              <MapPin className="size-3" />
+                              {w.location}
+                            </div>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
-            </TableBody>
-          </Table>
-        </div>
+            </CardContent>
+          </Card>
 
-        <div className="flex items-center justify-between border-t border-border/60 px-6 py-3 sm:px-8">
-          <p className="text-xs text-muted-foreground">
-            Showing {filtered.length} of {activities.length} events
-          </p>
-          <div className="flex items-center gap-1">
-            <Button variant="outline" size="sm" className="h-8 min-w-8 p-0" disabled>
-              1
-            </Button>
-          </div>
+          <Card>
+            <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-base">Open forms</CardTitle>
+              <Button asChild variant="ghost" size="sm" className="-mr-2 h-8 text-muted-foreground">
+                <Link href="/admin/forms">
+                  All <ArrowRight />
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="px-3 pb-3">
+              {openForms.length === 0 ? (
+                <div className="py-6 text-center text-sm text-muted-foreground">No forms are open.</div>
+              ) : (
+                <ul>
+                  {openForms.map((f) => (
+                    <li key={f.id}>
+                      <Link
+                        href={`/admin/forms/${f.id}`}
+                        className="flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm hover:bg-muted"
+                      >
+                        <span className="truncate font-medium">{f.title}</span>
+                        {f.deadline && (
+                          <span className="shrink-0 text-xs text-muted-foreground">
+                            closes {new Date(f.deadline).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
-
-      <div className="overflow-hidden rounded-xl border border-border/80 bg-background shadow-sm">
-        <div className="flex flex-col gap-1 border-b border-border/60 px-6 py-5 sm:px-8">
-          <div className="flex items-center gap-2">
-            <LayoutGrid className="h-5 w-5 text-muted-foreground" />
-            <h2 className="text-lg font-semibold tracking-tight">
-              Upcoming workshops
-            </h2>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Next sessions on the calendar — click a card to open details.
-          </p>
-        </div>
-        <div className="p-6 sm:p-8">
-          {upcoming.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No upcoming workshops scheduled.
-            </p>
-          ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {upcoming.map((w) => (
-                <WorkshopCardItem key={w.id} workshop={w} />
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
