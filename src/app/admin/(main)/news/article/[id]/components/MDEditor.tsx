@@ -7,9 +7,7 @@ import {
 } from '@uiw/react-md-editor';
 import { useRef  } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import Markdown from "react-markdown";
 import { BoldIcon, Heading1, Heading1Icon, Heading2Icon, Heading3Icon, ImageUpIcon, ListIcon, ListOrderedIcon } from "lucide-react";
-import Link from "next/link";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import MarkdownWrapper from "@/components/MarkdownWrapper";
@@ -18,6 +16,7 @@ import TurndownService from "turndown";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { AlertContext } from "@/app/AlertProvider";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
 export default function MDEditor({ value, onChange }) {
@@ -28,6 +27,7 @@ export default function MDEditor({ value, onChange }) {
   const alertCtx = useContext(AlertContext);
   const ref = useRef<HTMLInputElement>(null);
   const [ URLWindow, setURLWindow ] = useState<boolean>(false);
+  const [ imageURL, setImageURL ] = useState("");
   
   React.useEffect(() => {
     if (textareaRef.current) {
@@ -51,7 +51,6 @@ export default function MDEditor({ value, onChange }) {
                     <ImageUpIcon />
                     <Input type="file" accept="image/*" className="hidden" ref={ref} onChange={(e) => {
                         const file = e.target.files[0];
-                        console.log(e.target.files);
                         if (!file) return;
                         alertCtx.setAlert("info", "Uploading image...");
                         supabaseCtx.upload(`images/${crypto.randomUUID()}`, file).then((res) => {
@@ -68,10 +67,10 @@ export default function MDEditor({ value, onChange }) {
                     </div>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                    <DropdownMenuItem onClick={() => ref.current?.click()} className="hover:cursor-pointer hover:bg-amber-50 hover:dark:bg-gray-700/30" >Upload image</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => ref.current?.click()}>Upload image</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => {
                         setURLWindow(true)
-                    }} className="hover:cursor-pointer hover:bg-amber-50 hover:dark:bg-gray-700/30" >Set image URL</DropdownMenuItem>
+                    }}>Set image URL</DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
         ),
@@ -120,7 +119,6 @@ export default function MDEditor({ value, onChange }) {
         icon: <ListIcon />,
         name: "Bullet List",
         func: () => {
-            console.log(getCommands())
             if (orchestratorRef.current) {
                 orchestratorRef.current.executeCommand(getCommands()[14]);
             }
@@ -138,32 +136,45 @@ export default function MDEditor({ value, onChange }) {
   ];
 
   return (
-    <div className="w-full h-full flex flex-col border border-black rounded-xl shadow-xl overflow-clip">
-        <div className="flex h-fit p-2 w-full bg-gray-700/20 gap-2">
+    <div className="flex w-full flex-col">
+        <Dialog open={URLWindow} onOpenChange={setURLWindow}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Insert image</DialogTitle>
+                </DialogHeader>
+                <Input value={imageURL} onChange={(e) => setImageURL(e.target.value)} placeholder="https://" autoFocus />
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => setURLWindow(false)}>Cancel</Button>
+                    <Button disabled={!imageURL} onClick={() => {
+                        onChange({target: {value: `${value}\n![](${imageURL})`}});
+                        setImageURL("");
+                        setURLWindow(false);
+                    }}>Insert</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+        <div className="flex items-center gap-1 border-b bg-muted/40 px-3 py-2">
             {
                 iconFuncs.map((item, index) => (
                     <Tooltip key={index}>
                         <TooltipTrigger asChild>
-                            <Button variant="outline" size="icon" className="text-black dark:text-white !p-1" onClick={item.func}>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground [&_svg]:size-4" onClick={item.func} aria-label={item.name}>
                                 {item.icon}
                             </Button>
                         </TooltipTrigger>
-                        <TooltipContent className="bg-gray-200 dark:bg-gray-700 dark:text-white">
-                            {item.name}
-                        </TooltipContent>
+                        <TooltipContent>{item.name}</TooltipContent>
                     </Tooltip>
                 ))
             }
         </div>
-        <div className="h-full w-full flex justify-between gap-4">
+        <div className="grid min-h-[60vh] md:grid-cols-2">
             <Textarea
                 ref={textareaRef}
                 value={value}
                 onChange={onChange}
                 onKeyDown={onKeyDown}
-                className="w-1/2 shadow-xl"
+                className="min-h-[60vh] resize-none rounded-none border-0 p-5 font-mono text-[13px] leading-relaxed shadow-none focus-visible:ring-0"
                 onPaste={async (e) => {
-                    console.log("Pasted content:", e.clipboardData);
                     const items = e.clipboardData.items;
                     for (const item of items) {
                         if (item.type.startsWith('image/')) {
@@ -172,9 +183,9 @@ export default function MDEditor({ value, onChange }) {
                             if (typeof res !== 'string' && res.error && !res.error.includes("already exists")) {
                                 console.error("Error uploading image:");
                                 return;
-                            }   
+                            }
                             const markdownImage = `![${file.name}](${res})`;
-                            onChange({target: {value: `${value}\n${markdownImage}`}}); // Append the markdown image syntax to the existing content
+                            onChange({target: {value: `${value}\n${markdownImage}`}});
                          }
                          if (item.type === "text/html") {
                             e.preventDefault();
@@ -184,19 +195,15 @@ export default function MDEditor({ value, onChange }) {
                             });
                          }
                     }
-                            
                 }}
             />
-        <div className="w-[50%] h-full">
-            <p>Preview</p>
-            <MarkdownWrapper>
-                {value}
-            </MarkdownWrapper>
+            <div className="min-w-0 border-t p-5 md:border-l md:border-t-0">
+                <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Preview</div>
+                <MarkdownWrapper>
+                    {value}
+                </MarkdownWrapper>
+            </div>
         </div>
-        </div>
-        
-    
-
     </div>
   );
 }

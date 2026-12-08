@@ -1,10 +1,7 @@
-import { SupabaseContext } from "@/app/SupabaseProvider";
 import { createClient } from "@/lib/supabase/server";
 import { Article } from "@/types/db";
 import { cookies } from "next/headers";
-import Image from "next/image";
 import { notFound } from "next/navigation";
-import { useContext } from "react";
 import Editor from "./components/Editor";
 
 
@@ -23,16 +20,11 @@ export default async function Page({
             console.error("Error fetching article:", error);
             if (error.code == "PGRST116") {
                 notFound();
-            } else return <div className="pt-[10%]">Error loading article</div>;
+            } else return <p className="text-sm text-muted-foreground">Couldn&apos;t load this article.</p>;
         }
         article = data;
     }
-    return (
-        <div className="pt-[10%] flex flex-col items-center">
-            
-            <Editor article={article} />
-        </div>
-    )
+    return <Editor article={article} />;
         
 
 }
