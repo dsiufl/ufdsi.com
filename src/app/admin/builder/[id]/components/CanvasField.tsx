@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 import { useDrag, useDrop } from 'react-dnd';
-import { Trash2 } from 'lucide-react';
+import { Square, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/types/db';
 import { fieldTypeIcons } from '@/lib/form-fields';
@@ -25,7 +25,7 @@ export default function CanvasField({
     onMove: (dragIndex: number, hoverIndex: number) => void;
     onDelete: () => void;
 }) {
-    const Icon = fieldTypeIcons[field.type];
+    const Icon = fieldTypeIcons[field.type] ?? Square;
     const ref = useRef<HTMLDivElement>(null);
 
     const [{ isDragging }, drag] = useDrag(() => ({
@@ -53,8 +53,8 @@ export default function CanvasField({
             ref={ref}
             onClick={onSelect}
             className={cn(
-                'group relative cursor-pointer rounded-lg border-2 p-4 transition-all',
-                isSelected ? 'border-foreground bg-muted/50' : 'border-border bg-card hover:border-foreground/30',
+                'group relative cursor-pointer rounded-xl border p-4 transition-colors',
+                isSelected ? 'border-primary bg-secondary/40 ring-1 ring-primary' : 'border-border bg-card hover:border-primary/40',
                 isDragging && 'opacity-50',
                 field.width === 'half' ? 'col-span-1' : 'col-span-2'
             )}

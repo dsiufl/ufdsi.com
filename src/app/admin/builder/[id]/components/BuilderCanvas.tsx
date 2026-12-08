@@ -92,7 +92,7 @@ function BuilderCanvasContent({
     };
 
     return (
-        <div className="flex h-screen flex-col bg-background">
+        <div className="admin-root flex h-screen flex-col bg-background">
             {/* Top Bar — provided by parent */}
             <div className="flex items-center justify-between border-b border-border bg-card px-6 py-3">
                 <div className="flex items-center gap-4">
@@ -107,13 +107,13 @@ function BuilderCanvasContent({
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         {autoSaveStatus === 'saved' && (
                             <>
-                                <Check className="h-4 w-4 text-green-600" />
+                                <Check className="h-4 w-4 text-emerald-600" />
                                 Saved
                             </>
                         )}
                         {autoSaveStatus === 'saving' && <>Saving...</>}
                         {autoSaveStatus === 'error' && (
-                            <span className="text-red-500">Save failed</span>
+                            <span className="text-destructive">Save failed</span>
                         )}
                     </div>
                 </div>
@@ -125,11 +125,11 @@ function BuilderCanvasContent({
                 <div className="w-72 border-r border-border bg-card">
                     <ScrollArea className="h-full">
                         <div className="p-4">
-                            <h3 className="mb-4 text-sm font-semibold text-foreground">Components</h3>
+                            <h3 className="m-0 mb-4 text-sm font-semibold text-foreground">Fields</h3>
                             <div className="space-y-6">
                                 {fieldCategories.map((category) => (
                                     <div key={category.name}>
-                                        <h4 className="mb-2 text-xs font-medium text-muted-foreground">
+                                        <h4 className="m-0 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                                             {category.name}
                                         </h4>
                                         <div className="space-y-1.5">
@@ -145,16 +145,16 @@ function BuilderCanvasContent({
                 </div>
 
                 {/* Center Panel - Canvas */}
-                <div className="flex-1 overflow-auto bg-accent/30">
+                <div className="flex-1 overflow-auto bg-muted/40">
                     <div className="mx-auto max-w-4xl p-8">
                         <div
                             ref={(node) => { drop(node); }}
-                            className="min-h-[600px] rounded-lg border-2 border-dashed border-border bg-card p-8"
+                            className="min-h-[600px] rounded-[24px] border bg-card p-8 shadow-[0_1px_3px_rgba(16,24,40,0.05)]"
                         >
                             {fields.length === 0 ? (
                                 <div className="flex h-[600px] flex-col items-center justify-center text-center">
-                                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                                        <Type className="h-8 w-8 text-muted-foreground" />
+                                    <div className="flex size-14 items-center justify-center rounded-2xl bg-secondary text-secondary-foreground">
+                                        <Type className="size-6" />
                                     </div>
                                     <h3 className="mt-4 text-lg font-medium text-foreground">Start building</h3>
                                     <p className="mt-2 max-w-sm text-sm text-muted-foreground">
