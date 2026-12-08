@@ -26,7 +26,7 @@ const KeynoteSpeaker = ({ speaker, onClick }: { speaker: Speaker; onClick?: () =
       className="group cursor-pointer transition-all duration-300 mb-4 w-full"
       onClick={onClick}
     >
-      <div className="bg-gradient-to-r from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20 rounded-2xl shadow-lg transition-shadow duration-300 overflow-hidden border border-purple-200 dark:border-purple-800">
+      <div className="rounded-2xl overflow-hidden border bg-card">
         <div className="md:flex">
           <div className="md:w-1/3 relative">
             <Image
@@ -37,15 +37,14 @@ const KeynoteSpeaker = ({ speaker, onClick }: { speaker: Speaker; onClick?: () =
               priority
               sizes="100%, 33vh"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
           </div>
           
           <div className="md:w-2/3 p-8">
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4 group-hover:text-purple-600 transition-colors duration-200">
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
               {speaker.name}
             </h2>
             
-            <p className="text-lg text-purple-600 dark:text-purple-400 mb-4 font-medium">
+            <p className="text-lg text-muted-foreground mb-4 font-medium">
               {speaker.affiliation}
             </p>
             
@@ -54,7 +53,7 @@ const KeynoteSpeaker = ({ speaker, onClick }: { speaker: Speaker; onClick?: () =
             </h3>
             
             <div className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-              📅 {speaker.time} • 📍 {speaker.location}
+              {speaker.time} · {speaker.location}
             </div>
             
             <p className="text-gray-600 dark:text-gray-300 line-clamp-4">
