@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
-import { ArrowRight, MapPin, User } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarDays, FileText, Inbox, MapPin, User, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "../components/PageHeader";
+import { surfaceCard } from "../components/styles";
 
 export type ActivityRow = {
   id: string;
@@ -27,14 +29,16 @@ type OpenForm = { id: string; title: string; deadline: string | null };
 
 type Stats = { openForms: number; responses: number; workshops: number; members: number };
 
-function Stat({ label, value, href }: { label: string; value: number; href: string }) {
+function Stat({ label, value, href, icon: Icon }: { label: string; value: number; href: string; icon: LucideIcon }) {
   return (
-    <Link
-      href={href}
-      className="group rounded-xl border bg-card px-5 py-4 transition-colors hover:bg-muted/50"
-    >
-      <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+    <Link href={href} className={`${surfaceCard} group flex items-start justify-between p-5 transition-colors hover:border-foreground/15`}>
+      <div>
+        <div className="text-[13px] text-muted-foreground">{label}</div>
+        <div className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">{value}</div>
+      </div>
+      <div className="flex size-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+        <Icon className="size-4" />
+      </div>
     </Link>
   );
 }
@@ -65,17 +69,17 @@ export function DashboardView({
     <>
       <PageHeader title={`Hi, ${firstName}`} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open forms" value={stats.openForms} href="/admin/forms" />
-        <Stat label="Responses this week" value={stats.responses} href="/admin/forms" />
-        <Stat label="Upcoming workshops" value={stats.workshops} href="/admin/workshops" />
-        <Stat label="Users" value={stats.members} href="/admin/users" />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Open forms" value={stats.openForms} href="/admin/forms" icon={FileText} />
+        <Stat label="Responses this week" value={stats.responses} href="/admin/forms" icon={Inbox} />
+        <Stat label="Upcoming workshops" value={stats.workshops} href="/admin/workshops" icon={CalendarDays} />
+        <Stat label="Users" value={stats.members} href="/admin/users" icon={Users} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className={`${surfaceCard} lg:col-span-2`}>
           <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-base">Recent activity</CardTitle>
+            <CardTitle className="text-[15px] font-semibold">Recent activity</CardTitle>
           </CardHeader>
           <CardContent className="px-0 pb-2">
             {activities.length === 0 ? (
@@ -84,7 +88,7 @@ export function DashboardView({
               <ul className="divide-y">
                 {activities.map((row) => (
                   <li key={row.id} className="flex items-center gap-3 px-6 py-3">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground">
                       {row.actor ? initials(row.actor) : <User className="size-4" />}
                     </div>
                     <div className="min-w-0 flex-1 text-sm">{row.description}</div>
@@ -103,9 +107,9 @@ export function DashboardView({
         </Card>
 
         <div className="flex flex-col gap-6">
-          <Card>
+          <Card className={surfaceCard}>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-base">Upcoming workshops</CardTitle>
+              <CardTitle className="text-[15px] font-semibold">Upcoming workshops</CardTitle>
               <Button asChild variant="ghost" size="sm" className="-mr-2 h-8 text-muted-foreground">
                 <Link href="/admin/workshops">
                   All <ArrowRight />
@@ -121,8 +125,8 @@ export function DashboardView({
                     const d = new Date(w.datetime);
                     return (
                       <li key={w.id} className="flex gap-3">
-                        <div className="flex w-11 shrink-0 flex-col items-center rounded-md border py-1">
-                          <span className="text-[10px] font-medium uppercase text-muted-foreground">
+                        <div className="flex w-11 shrink-0 flex-col items-center rounded-lg bg-secondary py-1.5 text-secondary-foreground">
+                          <span className="text-[10px] font-medium uppercase opacity-80">
                             {d.toLocaleDateString(undefined, { month: "short" })}
                           </span>
                           <span className="text-base font-semibold leading-none">{d.getDate()}</span>
@@ -148,9 +152,9 @@ export function DashboardView({
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={surfaceCard}>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-base">Open forms</CardTitle>
+              <CardTitle className="text-[15px] font-semibold">Open forms</CardTitle>
               <Button asChild variant="ghost" size="sm" className="-mr-2 h-8 text-muted-foreground">
                 <Link href="/admin/forms">
                   All <ArrowRight />

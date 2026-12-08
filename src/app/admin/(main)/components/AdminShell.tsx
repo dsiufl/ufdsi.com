@@ -78,7 +78,7 @@ function iconFor(href: string): LucideIcon {
 }
 
 const itemClass =
-  "h-9 data-[active=true]:bg-background data-[active=true]:font-medium data-[active=true]:shadow-sm";
+  "h-9 gap-2.5 px-2.5 text-[13.5px] text-sidebar-foreground [&>svg]:text-muted-foreground hover:bg-sidebar-accent/70 data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:shadow-[0_1px_2px_rgba(16,24,40,0.06),0_0_0_1px_hsl(var(--border))] data-[active=true]:[&>svg]:text-primary";
 
 export function AdminShell({
   navItems,
@@ -93,24 +93,40 @@ export function AdminShell({
   const groups = groupItems(navItems);
 
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider defaultOpen className="admin-root">
       <Sidebar variant="inset" collapsible="icon">
-        <SidebarHeader className="px-3 pb-2 pt-3">
-          <Link href="/admin/dashboard" aria-label="Dashboard" className="flex h-9 items-center">
-            <Image
-              src="/images/logo/hd-transparent-dsi-logo.png"
-              alt="DSI"
-              width={96}
-              height={32}
-              className="h-7 w-auto object-contain object-left group-data-[collapsible=icon]:hidden"
-            />
-          </Link>
+        <SidebarHeader className="pb-1 pt-3">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" asChild className="hover:bg-sidebar-accent/70">
+                <Link href="/admin/dashboard">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-background p-1 shadow-[0_1px_2px_rgba(16,24,40,0.06)]">
+                    <Image
+                      src="/images/logo/hd-transparent-dsi-logo.png"
+                      alt=""
+                      width={28}
+                      height={28}
+                      className="h-auto w-full object-contain"
+                    />
+                  </div>
+                  <div className="grid flex-1 text-left leading-tight">
+                    <span className="truncate text-sm font-semibold text-foreground">UF DSI</span>
+                    <span className="truncate text-xs text-muted-foreground">Data Science &amp; Informatics</span>
+                  </div>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
         </SidebarHeader>
 
         <SidebarContent>
           {groups.map((group, gi) => (
             <SidebarGroup key={group.label ?? gi}>
-              {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+              {group.label && (
+                <SidebarGroupLabel className="px-2.5 text-[11.5px] font-medium text-muted-foreground/80">
+                  {group.label}
+                </SidebarGroupLabel>
+              )}
               <SidebarGroupContent>
                 <SidebarMenu>
                   {group.items.map((item) => {
@@ -153,7 +169,7 @@ export function AdminShell({
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="View site" className="h-9">
+              <SidebarMenuButton asChild tooltip="View site" className={itemClass}>
                 <a href="/" target="_blank" rel="noopener noreferrer">
                   <ExternalLink />
                   <span>View site</span>
@@ -166,9 +182,9 @@ export function AdminShell({
         <SidebarRail />
       </Sidebar>
 
-      <SidebarInset className="min-w-0">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-          <SidebarTrigger className="-ml-1" />
+      <SidebarInset className="min-w-0 md:peer-data-[variant=inset]:shadow-[0_1px_3px_rgba(16,24,40,0.06)] md:peer-data-[variant=inset]:ring-1 md:peer-data-[variant=inset]:ring-border/80">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4 lg:px-6">
+          <SidebarTrigger className="-ml-1 text-muted-foreground" />
           <Separator orientation="vertical" className="mr-2 h-4" />
           <AdminBreadcrumbs />
         </header>
