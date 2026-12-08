@@ -62,31 +62,31 @@
   /* admin gets its own quieter palette. :has() so dialogs and menus portaled to body pick it up too */
   :root:has(.admin-root) {
     --background: 0 0% 100%;
-    --foreground: 224 28% 12%;
+    --foreground: 240 10% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 224 28% 12%;
+    --card-foreground: 240 10% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 224 28% 12%;
-    --primary: 226 62% 21%;
+    --popover-foreground: 240 10% 10%;
+    --primary: 248 72% 62%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 226 70% 95%;
-    --secondary-foreground: 226 62% 24%;
-    --muted: 220 16% 96%;
-    --muted-foreground: 220 9% 44%;
-    --accent: 220 16% 95%;
-    --accent-foreground: 224 28% 12%;
-    --border: 220 14% 90%;
-    --input: 220 14% 87%;
-    --ring: 226 62% 40%;
-    --radius: 0.625rem;
-    --sidebar-background: 220 14% 96.5%;
-    --sidebar-foreground: 222 12% 30%;
-    --sidebar-primary: 226 62% 21%;
+    --secondary: 248 100% 97%;
+    --secondary-foreground: 248 60% 50%;
+    --muted: 240 10% 97%;
+    --muted-foreground: 240 5% 48%;
+    --accent: 248 60% 97%;
+    --accent-foreground: 240 10% 10%;
+    --border: 240 8% 92%;
+    --input: 240 8% 89%;
+    --ring: 248 72% 62%;
+    --radius: 0.75rem;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 240 8% 18%;
+    --sidebar-primary: 248 72% 62%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 14% 92.5%;
-    --sidebar-accent-foreground: 224 28% 12%;
-    --sidebar-border: 220 14% 90%;
-    --sidebar-ring: 226 62% 40%;
+    --sidebar-accent: 248 60% 97.5%;
+    --sidebar-accent-foreground: 240 10% 10%;
+    --sidebar-border: 240 8% 92%;
+    --sidebar-ring: 248 72% 62%;
   }
 
   .dark {
