@@ -2,16 +2,17 @@
 import Loading from "@/components/Loading/Loading";
 import Overlay from "@/components/Overlay/Overlay";
 import { Button } from "@/components/ui/button";
-import { DropdownMenuContent } from "@/components/ui/dropdown-menu";
-import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { createUserClient } from "@/lib/supabase/client";
 import { AdminInfo, Profile } from "@/types/db";
-import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
 import { User } from "@supabase/supabase-js";
-import { Edit, EllipsisIcon, PlusIcon } from "lucide-react";
+import { Edit, Mail, MoreVertical, Plus, Trash2 } from "lucide-react";
+import { PageHeader } from "../../components/PageHeader";
 import { useEffect, useState } from "react";
 import EditUser from "../../components/EditUser";
-import { supabase } from "@/lib/main";
 
 
 function UserOverlay({user, token, onClose}: {user: Profile, token: string | undefined, onClose: () => void}) {
@@ -128,12 +129,18 @@ export default function Users({data}: {data: Profile[]}) {
     }, [])
     
     return (
-        <div className="flex w-full h-full flex-col items-center bg-gray-100 dark:bg-[#000000]/30 px-10">
-            <Button className="mt-2" onClick={() => setAddUserOverlay(true)}>
-                <PlusIcon />Add User
-            </Button>
+        <>
+            <PageHeader
+                title="Users"
+                actions={
+                    <Button onClick={() => setAddUserOverlay(true)}>
+                        <Plus />
+                        Add user
+                    </Button>
+                }
+            />
             {addUserOverlay && <AddUserOverlay onClose={() => setAddUserOverlay(false)} token={token} />}
-            {overlay && 
+            {overlay &&
                 <UserOverlay token={token} user={overlay} onClose={(user?) => {
                     setOverlay(undefined);
                     if (user) {
@@ -142,62 +149,88 @@ export default function Users({data}: {data: Profile[]}) {
                     }
                 }} />
             }
-            {
-                deleteOverlay && 
+            {deleteOverlay &&
                 <DeleteOverlay user={deleteOverlay} token={token} onClose={async (user?: Profile) => {
                     if (user) {
-                        const filtered = newData.filter((u) => u.id !== user.id);
-                        setNewData(filtered);
+                        setNewData(newData.filter((u) => u.id !== user.id));
                     }
                     setDeleteOverlay(undefined);
                 }} />
             }
-            <Table className="w-full text-center bg-sky-50 dark:bg-gray-700 max-h-[40rem]">
-                <TableHeader className="!sticky top-0 bg-sky-100 dark:bg-black">
-                    <TableRow>
-                        <TableCell>First Name</TableCell>
-                        <TableCell>Last Name</TableCell>
-                        <TableCell>Email</TableCell>
-                        <TableCell>Role</TableCell>
-                        <TableCell></TableCell>
-                    </TableRow>
-                    {newData.map((user) => (
-                        <TableRow key={user.id}>
-                            <TableCell>{user.first_name}</TableCell>
-                            <TableCell>{user.last_name}</TableCell>
-                            <TableCell>{user.email}</TableCell>
-                            <TableCell>{user.role}</TableCell>
-                            <TableCell>
-                                <DropdownMenu modal={false}>
-                                    <DropdownMenuTrigger asChild>
-                                        <EllipsisIcon className="cursor-pointer"/>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent>
-                                        <DropdownMenuItem className="">
-                                            <Button variant="ghost" className="w-full text-left dark:!text-white !text-black bg-transparent hover:!border-0 hover:!-translate-y-0" onClick={() => setOverlay(user)}>Edit user</Button>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem className="">
-                                            <Button variant="ghost" className="w-full text-left dark:!text-white !text-black bg-transparent hover:!border-0 hover:!-translate-y-0" onClick={() => {
+            <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Role</TableHead>
+                            <TableHead className="w-12" />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {newData.map((user) => (
+                            <TableRow key={user.id}>
+                                <TableCell>
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-8 w-8">
+                                            <AvatarFallback className="bg-muted text-xs text-muted-foreground">
+                                                {`${user.first_name?.[0] ?? ""}${user.last_name?.[0] ?? ""}`.toUpperCase()}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="min-w-0">
+                                            <div className="font-medium">
+                                                {user.first_name} {user.last_name}
+                                                {user.account_setup === false && (
+                                                    <Badge variant="outline" className="ml-2 font-normal text-muted-foreground">
+                                                        Invite pending
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                            <div className="truncate text-sm text-muted-foreground">{user.email}</div>
+                                        </div>
+                                    </div>
+                                </TableCell>
+                                <TableCell className="text-muted-foreground">{user.role}</TableCell>
+                                <TableCell>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="User actions">
+                                                <MoreVertical />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem onSelect={() => setTimeout(() => setOverlay(user), 0)}>
+                                                <Edit />
+                                                Edit
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem onClick={() => {
                                                 fetch('/api/users/email', {
                                                     method: 'POST',
-                                                    body: JSON.stringify({access_token: token, user}),
+                                                    body: JSON.stringify({ access_token: token, user }),
                                                 })
-                                            }}>Send invite email</Button>
-                                        </DropdownMenuItem>
-                                        {
-                                            user.id !== currentUser?.id &&
-                                            <DropdownMenuItem>
-                                                <Button variant="ghost" className="w-full dark:!text-white !text-black text-left bg-transparent hover:!border-0 hover:!-translate-y-0 hover:bg-red-500/30" onClick={() => setDeleteOverlay(user)}>Delete user</Button>
+                                            }}>
+                                                <Mail />
+                                                Send invite email
                                             </DropdownMenuItem>
-                                        }
-                                        
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableHeader>
-            </Table>
-        </div>
+                                            {user.id !== currentUser?.id && (
+                                                <>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem
+                                                        className="text-destructive"
+                                                        onSelect={() => setTimeout(() => setDeleteOverlay(user), 0)}
+                                                    >
+                                                        <Trash2 />
+                                                        Delete
+                                                    </DropdownMenuItem>
+                                                </>
+                                            )}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
+        </>
     )
 }
