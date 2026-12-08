@@ -115,12 +115,17 @@ export default async function Page() {
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
-  const [openForms, recentResponses, upcomingWorkshops, members] = await Promise.all([
-    admin.from("forms").select("id, title, deadline").eq("status", "open").order("deadline", { ascending: true }),
-    admin.from("form_submissions").select("id", { count: "exact", head: true }).gte("submitted_at", weekAgo),
-    admin.from("workshops").select("id", { count: "exact", head: true }).gte("datetime", new Date().toISOString()),
-    admin.schema("admin").from("people").select("id", { count: "exact", head: true }),
+  const [{ data: forms }, { data: subs }] = await Promise.all([
+    admin.from("forms").select("id, title, slug, status, deadline, capacity").order("created_at", { ascending: false }),
+    admin.from("form_submissions").select("form_id, status, submitted_at"),
   ]);
+  const counts: Record<string, { total: number; week: number }> = {};
+  for (const sub of subs ?? []) {
+    const c = (counts[sub.form_id] ??= { total: 0, week: 0 });
+    if (sub.status !== "cancelled") c.total++;
+    if (sub.submitted_at && sub.submitted_at >= weekAgo) c.week++;
+  }
+
 
   const rows: ActivityRow[] = (activities ?? []).map((activity) => ({
     id: activity.id,
@@ -156,13 +161,11 @@ export default async function Page() {
       firstName={data.first_name ?? "there"}
       activities={rows}
       workshops={workshopCards}
-      openForms={(openForms.data ?? []).map((f) => ({ id: f.id, title: f.title, deadline: f.deadline }))}
-      stats={{
-        openForms: openForms.data?.length ?? 0,
-        responses: recentResponses.count ?? 0,
-        workshops: upcomingWorkshops.count ?? 0,
-        members: members.count ?? 0,
-      }}
+      forms={(forms ?? []).map((f) => ({
+        ...f,
+        responses: counts[f.id]?.total ?? 0,
+        thisWeek: counts[f.id]?.week ?? 0,
+      }))}
     />
   );
 }
