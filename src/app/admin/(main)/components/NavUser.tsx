@@ -16,7 +16,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { createUserClient } from "@/lib/supabase/client";
 
@@ -32,8 +31,7 @@ export function NavUser({
   role?: string | null;
 }) {
   const router = useRouter();
-  const { isMobile } = useSidebar();
-  const [signingOut, setSigningOut] = useState(false);
+    const [signingOut, setSigningOut] = useState(false);
   const initials = `${firstName?.[0] ?? ""}${lastName?.[0] ?? ""}`.toUpperCase() || "?";
 
   const signOut = async () => {
@@ -49,13 +47,13 @@ export function NavUser({
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="hover:bg-sidebar-accent/70 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="h-14 rounded-xl border bg-background px-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:shadow-none"
             >
-              <Avatar className="h-8 w-8 rounded-lg border-0">
-                <AvatarFallback className="rounded-lg bg-primary text-xs text-primary-foreground">{initials}</AvatarFallback>
+              <Avatar className="h-9 w-9 rounded-full border-0">
+                <AvatarFallback className="rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">{initials}</AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">
+                <span className="truncate text-[15px] font-medium">
                   {firstName} {lastName}
                 </span>
                 {role && <span className="truncate text-xs text-muted-foreground">{role}</span>}
@@ -65,8 +63,8 @@ export function NavUser({
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-56 rounded-lg"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
+            side="bottom"
+            align="start"
             sideOffset={4}
           >
             <DropdownMenuLabel className="font-normal">

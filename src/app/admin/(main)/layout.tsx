@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { AdminInfo } from "@/types/db";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
@@ -45,9 +46,23 @@ export default async function Layout({ children }: { children: ReactNode }) {
       : []),
   ];
 
+  // forms are read with the service key everywhere else in admin
+  const admin = createAdminClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_ADMIN_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  );
+  const { data: openForms } = await admin
+    .from("forms")
+    .select("id, title")
+    .eq("status", "open")
+    .order("created_at", { ascending: false })
+    .limit(6);
+
   return (
     <AdminShell
       navItems={navItems}
+      openForms={openForms ?? []}
       user={
         data
           ? {
