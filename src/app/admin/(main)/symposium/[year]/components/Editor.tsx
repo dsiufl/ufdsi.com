@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
 import { AlertContext } from "@/app/AlertProvider";
 import TableCellCustom from "./TableCellCustom";
+import { PageHeader } from "../../../components/PageHeader";
 
 
 const KeynoteSpeaker = ({ speaker, onClick }: { speaker: Speaker; onClick?: () => void }) => (
@@ -99,9 +100,7 @@ export default function Editor({symposium, speakers}: {
     return (
         <>
         <TooltipProvider>
-        <div className="w-full flex justify-center">
-            <h2>Editing: DSI Spring Symposium {symposium.year}</h2>
-        </div>
+        <PageHeader title={`Symposium ${symposium.year}`} />
         {
             newSpeakerOverlay && (
                 <NewSpeakerOverlay
@@ -145,20 +144,18 @@ export default function Editor({symposium, speakers}: {
                 />
             )
         }
-        <div className="relative w-full h-fit min-h-screen lg:h-[80%] rounded-xl px-[10%] py-10 bg-gray-200 dark:bg-[#000000]/70">
-            <div className="w-full flex justify-center">
+        <div className="pb-24">
+            <div className="flex">
                 <DropdownMenu modal={true}>
                     <DropdownMenuTrigger asChild>
-                        <div className="hover:cursor-pointer hover:underline flex gap-1">
+                        <Button variant="outline">
                             <Calendar />
-                            <p>
-                                {newDate.toLocaleDateString('en-US', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: '2-digit',
-                                })}
-                            </p>
-                        </div>
+                            {newDate.toLocaleDateString('en-US', {
+                                year: 'numeric',
+                                month: 'long',
+                                day: '2-digit',
+                            })}
+                        </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                         <CalendarElement
@@ -180,7 +177,7 @@ export default function Editor({symposium, speakers}: {
                 </DropdownMenu>
                 
             </div>
-            <h2>Keynote</h2>
+            <h2 className="m-0 mb-3 mt-8 text-lg font-semibold">Keynote</h2>
             {keynote ? (
             <div className="flex flex-col items-center justify-center">
                 <KeynoteSpeaker speaker={keynote} />
@@ -203,19 +200,22 @@ export default function Editor({symposium, speakers}: {
                 </DropdownMenu>
             </div>
             ) : 
-            <div className="w-full flex flex-col place-items-center">
-                <p>No keynote speaker selected.</p>
+            <div className="flex flex-col items-start gap-3">
+                <p className="m-0 text-sm text-muted-foreground">No keynote speaker selected.</p>
                 { newSpeakers.length > 0 && <Button>Select a keynote speaker</Button>}
             </div>
         }
-        <h2>Speakers</h2>
-        <Button onClick={() => {
-            setNewSpeakerOverlay(true);
-        }}>Add a new speaker</Button>
+        <div className="mb-3 mt-8 flex items-center justify-between">
+            <h2 className="m-0 text-lg font-semibold">Speakers</h2>
+            <Button variant="outline" size="sm" onClick={() => {
+                setNewSpeakerOverlay(true);
+            }}><PlusIcon /> Add speaker</Button>
+        </div>
         {
             [...diffs, ...newSpeakers].length > 0 && 
-                <Table className="w-full bg-sky-50 dark:bg-gray-700 max-h-[40rem]">
-                    <TableHeader className="!sticky top-0 bg-sky-100 dark:bg-black">
+                <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+                <Table>
+                    <TableHeader>
                         <TableRow>
                             <TableHead>Name</TableHead>
                             <TableHead>Affiliation</TableHead>
@@ -236,7 +236,7 @@ export default function Editor({symposium, speakers}: {
                                 <TableCell>
                                     <DropdownMenu modal={false}>
                                         <DropdownMenuTrigger asChild>
-                                            <EllipsisIcon className="cursor-pointer" />
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Speaker actions"><EllipsisIcon /></Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent>
                                             <DropdownMenuItem onClick={() => {
@@ -273,10 +273,12 @@ export default function Editor({symposium, speakers}: {
                         ))}
                     </TableBody>
                 </Table>
+                </div>
         }
-        <h2 className="mt-5">Agenda</h2>
-        <Table className="w-full bg-sky-50 dark:bg-gray-700 max-h-[40rem] mb-10">
-            <TableHeader className="!sticky top-0 bg-sky-100 dark:bg-black">
+        <h2 className="m-0 mb-3 mt-8 text-lg font-semibold">Agenda</h2>
+        <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+        <Table>
+            <TableHeader>
                 <TableRow>
                     <TableHead>Session</TableHead>
                     <TableHead>Duration</TableHead>
@@ -318,7 +320,7 @@ export default function Editor({symposium, speakers}: {
                 ))}
                 <TableRow>
                     <TableCell colSpan={5} >
-                            <div className="w-full flex justify-center items-center" onClick={() => {
+                            <div className="flex w-full cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground" onClick={() => {
                             setAgenda(prev => [...prev, {
                                     id: Math.random().toString(36).slice(2, 9),
                                     session: "New session",
@@ -334,8 +336,9 @@ export default function Editor({symposium, speakers}: {
                 </TableRow>
             </TableBody>
         </Table>
+        </div>
         {(diffs.length > 0 || changed) && saveState !== 'saved' && 
-            <div className="fixed w-full bottom-0 left-0 p-4 fade-in flex flex-1 gap-2 justify-center">
+            <div className="fade-in fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-xl border bg-background p-2 shadow-lg">
                 {saveState === 'unsaved' ? 
                     <>
                     <Button onClick={() => {
@@ -488,7 +491,7 @@ export default function Editor({symposium, speakers}: {
                             setChanged(false);
                         }
                         if (agenda !== symposium.agenda) setAgenda(symposium.agenda ?? []);
-                    }}>Revert</Button>
+                    }} variant="outline">Revert</Button>
                     </>
                     :
                     <Spinner /> 
