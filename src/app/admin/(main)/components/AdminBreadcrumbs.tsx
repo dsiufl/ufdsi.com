@@ -27,7 +27,7 @@ function leafLabel(parent: string, seg: string) {
   }
   if (parent === "symposium") return /^\d{4}$/.test(seg) ? seg : "Edit";
   if (parent === "article") return "Edit article";
-  if (parent === "forms") return "Responses";
+  if (parent === "forms") return "Details";
   if (parent === "templates") return "Edit template";
   return seg;
 }
