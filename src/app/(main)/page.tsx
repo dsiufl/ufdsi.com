@@ -124,14 +124,13 @@ export default async function Home() {
         <div className="site-wrap">
           <Reveal className="site-head">
             <h2 id="steps-title" className="site-h2">
-              Learn it, build it, present it.
+              What we do
             </h2>
           </Reveal>
           <Reveal>
             <ol className="site-steps">
-              {steps.map((step, i) => (
+              {steps.map((step) => (
                 <li key={step.title} className="site-step">
-                  <span className="site-step__num" aria-hidden="true">{i + 1}.</span>
                   <h3 className="site-step__title">{step.title}</h3>
                   <p>{step.body}</p>
                   <Link href={step.href}>
@@ -150,11 +149,11 @@ export default async function Home() {
             <h2 id="semester-title" className="site-h2">
               {semester.name}, week by week.
             </h2>
-            <p className="site-lede">
-              {semester.isCurrent
-                ? "Every highlighted week has a workshop. Pick one to see what is being taught, when and where."
-                : "This term's schedule has not been posted yet, so here is the most recent one. Pick a highlighted week to see what was taught."}
-            </p>
+            {!semester.isCurrent && (
+              <p className="site-lede">
+                This term&apos;s schedule isn&apos;t posted yet, so this is the last one.
+              </p>
+            )}
           </Reveal>
           <Reveal>
             <SemesterGrid semester={semester} />
