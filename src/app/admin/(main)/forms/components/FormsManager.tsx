@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { EventForm, FormStatus } from '@/types/db';
 import { createUserClient } from '@/lib/supabase/client';
+import { PageHeader } from '../../components/PageHeader';
 
 const statusConfig: Record<FormStatus, { label: string; className: string }> = {
     draft: { label: 'Draft', className: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' },
@@ -68,41 +69,27 @@ export default function FormsManager({ forms: initial, counts }: { forms: EventF
 
     return (
         <div>
-            <div className="flex items-center justify-between mb-6">
-                <div>
-                    <h1 className="text-2xl font-semibold">Forms</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Manage registration forms and collect responses
-                    </p>
-                </div>
-                <Button
-                    className="gap-2 bg-[#FF5722] hover:bg-[#F4511E] text-white"
-                    onClick={() => router.push('/admin/forms/new')}
-                >
-                    <Plus className="h-4 w-4" />
-                    New Form
-                </Button>
-            </div>
+            <PageHeader
+                title="Forms"
+                actions={
+                    <Button onClick={() => router.push('/admin/forms/new')}>
+                        <Plus />
+                        New Form
+                    </Button>
+                }
+            />
 
             {forms.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-card py-16">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                        <FileText className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                    <h3 className="mt-4 text-lg font-medium">No forms yet</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Get started by creating your first form
-                    </p>
-                    <Button
-                        className="mt-6 gap-2 bg-[#FF5722] hover:bg-[#F4511E] text-white"
-                        onClick={() => router.push('/admin/forms/new')}
-                    >
-                        <Plus className="h-4 w-4" />
-                        New Form
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card py-16 text-center">
+                    <FileText className="size-6 text-muted-foreground" />
+                    <div className="mt-3 text-sm font-medium">No forms yet</div>
+                    <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/admin/forms/new')}>
+                        <Plus />
+                        New form
                     </Button>
                 </div>
             ) : (
-                <div className="rounded-lg border border-border bg-card">
+                <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -119,7 +106,7 @@ export default function FormsManager({ forms: initial, counts }: { forms: EventF
                                 return (
                                     <TableRow
                                         key={form.id}
-                                        className="cursor-pointer hover:bg-accent"
+                                        className="cursor-pointer"
                                         onClick={() => router.push(`/admin/forms/${form.id}`)}
                                     >
                                         <TableCell>
@@ -153,18 +140,18 @@ export default function FormsManager({ forms: initial, counts }: { forms: EventF
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuItem onClick={() => router.push(`/admin/builder/${form.id}`)}>
-                                                        <Edit className="mr-2 h-4 w-4" />
+                                                        <Edit />
                                                         Edit Form
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem onClick={() => navigator.clipboard.writeText(`${window.location.origin}/forms/${form.slug}`)}>
-                                                        <Copy className="mr-2 h-4 w-4" />
+                                                        <Copy />
                                                         Copy Link
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
                                                         className="text-destructive"
                                                         onSelect={() => setTimeout(() => setDeleteTarget(form), 0)}
                                                     >
-                                                        <Trash2 className="mr-2 h-4 w-4" />
+                                                        <Trash2 />
                                                         Delete
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>

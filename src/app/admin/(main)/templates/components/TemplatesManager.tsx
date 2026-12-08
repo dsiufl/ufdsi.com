@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog';
 import { FormTemplateDB } from '@/types/db';
 import { createUserClient } from '@/lib/supabase/client';
+import { PageHeader } from '../../components/PageHeader';
 
 function formatDate(dateString?: string | null) {
     if (!dateString) return '—';
@@ -84,41 +85,27 @@ export default function TemplatesManager({ templates: initial }: { templates: Fo
 
     return (
         <div>
-            <div className="flex items-center justify-between mb-6">
-                <div>
-                    <h1 className="text-2xl font-semibold">Templates</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Manage form templates used as starting points
-                    </p>
-                </div>
-                <Button
-                    className="gap-2 bg-[#FF5722] hover:bg-[#F4511E] text-white"
-                    onClick={() => router.push('/admin/templates/new')}
-                >
-                    <Plus className="h-4 w-4" />
-                    New Template
-                </Button>
-            </div>
+            <PageHeader
+                title="Templates"
+                actions={
+                    <Button onClick={() => router.push('/admin/templates/new')}>
+                        <Plus />
+                        New Template
+                    </Button>
+                }
+            />
 
             {templates.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-card py-16">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                        <Layers className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                    <h3 className="mt-4 text-lg font-medium">No templates yet</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Create your first template to speed up form creation
-                    </p>
-                    <Button
-                        className="mt-6 gap-2 bg-[#FF5722] hover:bg-[#F4511E] text-white"
-                        onClick={() => router.push('/admin/templates/new')}
-                    >
-                        <Plus className="h-4 w-4" />
-                        New Template
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card py-16 text-center">
+                    <Layers className="size-6 text-muted-foreground" />
+                    <div className="mt-3 text-sm font-medium">No templates yet</div>
+                    <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/admin/templates/new')}>
+                        <Plus />
+                        New template
                     </Button>
                 </div>
             ) : (
-                <div className="rounded-lg border border-border bg-card">
+                <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -133,7 +120,7 @@ export default function TemplatesManager({ templates: initial }: { templates: Fo
                             {templates.map(template => (
                                 <TableRow
                                     key={template.id}
-                                    className="cursor-pointer hover:bg-accent"
+                                    className="cursor-pointer"
                                     onClick={() => router.push(`/admin/templates/${template.id}`)}
                                 >
                                     <TableCell>
@@ -169,11 +156,11 @@ export default function TemplatesManager({ templates: initial }: { templates: Fo
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem onClick={() => router.push(`/admin/templates/${template.id}`)}>
-                                                    <Edit className="mr-2 h-4 w-4" />
+                                                    <Edit />
                                                     Edit
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => handleDuplicate(template)}>
-                                                    <Copy className="mr-2 h-4 w-4" />
+                                                    <Copy />
                                                     Duplicate
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
@@ -181,7 +168,7 @@ export default function TemplatesManager({ templates: initial }: { templates: Fo
                                                     disabled={template.is_default}
                                                     onClick={() => setDeleteTarget(template)}
                                                 >
-                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                    <Trash2 />
                                                     Delete
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>

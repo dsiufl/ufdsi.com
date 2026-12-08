@@ -157,7 +157,6 @@ export default function SubmissionsTable({
                         variant={filter === f ? 'default' : 'outline'}
                         size="sm"
                         onClick={() => setFilter(f)}
-                        className={filter === f ? 'bg-[#FF5722] hover:bg-[#F4511E] text-white' : ''}
                     >
                         {f === 'all' ? 'All' : statusConfig[f].label} ({f === 'all' ? submissions.length : submissions.filter(s => s.status === f).length})
                     </Button>

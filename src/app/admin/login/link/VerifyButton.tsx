@@ -20,7 +20,7 @@ export default function VerifyButton({ token, type }: { token: string; type: 'ma
     };
 
     return (
-        <Button onClick={verify} disabled={loading} className="gap-2 bg-[#FF5722] hover:bg-[#F4511E] text-white">
+        <Button onClick={verify} disabled={loading} className="gap-2">
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             {type === 'recovery' ? 'Reset my password' : 'Continue to my account'}
         </Button>

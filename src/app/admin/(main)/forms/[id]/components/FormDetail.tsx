@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Edit, Copy, ExternalLink, Layers } from 'lucide-react';
+import { Edit, Copy, ExternalLink, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -78,30 +78,22 @@ export default function FormDetail({ form: initial }: { form: EventForm }) {
     };
 
     return (
-        <div className="w-full max-w-5xl">
+        <div className="w-full">
             <Tabs value={tab} onValueChange={setTab}>
                 {/* Header */}
                 <div className="mb-6">
-                    <button
-                        onClick={() => router.push('/admin/forms')}
-                        className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
-                        style={{ background: 'none', padding: 0, fontWeight: 'normal' }}
-                    >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                        Back to Forms
-                    </button>
                     <div className="flex items-start justify-between">
                         <div>
                             <div className="flex items-center gap-3">
-                                <h1 className="text-2xl font-semibold">{form.title}</h1>
+                                <h1 className="m-0 text-2xl font-semibold tracking-tight sm:text-3xl md:text-3xl">{form.title}</h1>
                                 <Badge variant="secondary" className={statusConfig[form.status].className}>
                                     {statusConfig[form.status].label}
                                 </Badge>
                             </div>
                             {form.description && (
-                                <p className="text-sm text-muted-foreground mt-1">{form.description}</p>
+                                <p className="m-0 mt-1 text-sm text-muted-foreground">{form.description}</p>
                             )}
-                            <p className="text-sm text-muted-foreground mt-0.5">
+                            <p className="m-0 mt-0.5 text-sm text-muted-foreground">
                                 /forms/{form.slug}
                                 {form.event_date && ` · ${new Date(form.event_date).toLocaleDateString()}`}
                             </p>
@@ -297,7 +289,6 @@ export default function FormDetail({ form: initial }: { form: EventForm }) {
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setShowSaveTemplate(false)}>Cancel</Button>
                         <Button
-                            className="bg-[#FF5722] hover:bg-[#F4511E] text-white"
                             disabled={savingTemplate || !templateName.trim()}
                             onClick={async () => {
                                 if (!token) return;
