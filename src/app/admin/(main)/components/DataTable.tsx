@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown, Filter, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 export type Column<T> = {
@@ -31,7 +32,13 @@ export function DataTable<T extends { id: string | number }>({
   searchPlaceholder = "Search…",
   action,
   rowHref,
+  onRowClick,
   empty = "Nothing here yet",
+  filters,
+  numbered,
+  bulkActions,
+  rowClassName,
+  pageSizes = PAGE_SIZES,
 }: {
   rows: T[];
   columns: Column<T>[];
@@ -39,12 +46,19 @@ export function DataTable<T extends { id: string | number }>({
   searchPlaceholder?: string;
   action?: ReactNode;
   rowHref?: (row: T) => string;
+  onRowClick?: (row: T) => void;
   empty?: ReactNode;
+  filters?: ReactNode;
+  numbered?: boolean;
+  bulkActions?: (selected: T[], clear: () => void) => ReactNode;
+  rowClassName?: (row: T) => string | undefined;
+  pageSizes?: number[];
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(pageSizes[0]);
+  const [picked, setPicked] = useState<Set<T["id"]>>(new Set());
   const [page, setPage] = useState(0);
 
   const shown = useMemo(() => {
@@ -68,13 +82,21 @@ export function DataTable<T extends { id: string | number }>({
   const from = shown.length ? current * pageSize + 1 : 0;
   const to = current * pageSize + slice.length;
 
+  const selectable = !!bulkActions;
+  const selectedRows = rows.filter((r) => picked.has(r.id));
+  const allShown = shown.length > 0 && shown.every((r) => picked.has(r.id));
+  const clear = () => setPicked(new Set());
+  const extra = (selectable ? 1 : 0) + (numbered ? 1 : 0);
+  const open = rowHref ? (row: T) => router.push(rowHref(row)) : onRowClick;
+
   const toggleSort = (key: string) =>
     setSort((s) => (s?.key !== key ? { key, dir: 1 } : s.dir === 1 ? { key, dir: -1 } : null));
 
   return (
     <div className="overflow-hidden rounded-2xl border bg-card shadow-[0_1px_3px_rgba(16,24,40,0.05)]">
-      {(searchText || action) && (
+      {(searchText || action || filters) && (
         <div className="flex flex-wrap items-center gap-3 p-4">
+          {filters}
           {searchText && (
             <div className="relative w-full max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -89,6 +111,12 @@ export function DataTable<T extends { id: string | number }>({
               />
             </div>
           )}
+          {selectedRows.length > 0 && bulkActions && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>{selectedRows.length} selected</span>
+              {bulkActions(selectedRows, clear)}
+            </div>
+          )}
           {action && <div className="ml-auto flex items-center gap-2">{action}</div>}
         </div>
       )}
@@ -97,11 +125,24 @@ export function DataTable<T extends { id: string | number }>({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-y">
+              {selectable && (
+                <th className="w-10 pl-6">
+                  <Checkbox
+                    checked={allShown}
+                    onCheckedChange={(v) => setPicked(v ? new Set(shown.map((r) => r.id)) : new Set())}
+                    aria-label="Select all"
+                  />
+                </th>
+              )}
+              {numbered && (
+                <th className={cn("h-10 w-10 px-4 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground", !selectable && "pl-6")}>#</th>
+              )}
               {columns.map((c) => (
                 <th
                   key={c.key}
                   className={cn(
-                    "h-10 whitespace-nowrap px-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground first:pl-6 last:pr-6",
+                    "h-10 whitespace-nowrap px-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground last:pr-6",
+                    !extra && "first:pl-6",
                     c.align === "right" ? "text-right" : "text-left",
                     c.className,
                   )}
@@ -134,25 +175,49 @@ export function DataTable<T extends { id: string | number }>({
           <tbody>
             {slice.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-6 py-14 text-center text-muted-foreground">
+                <td colSpan={columns.length + extra} className="px-6 py-14 text-center text-muted-foreground">
                   {query ? "No matches" : empty}
                 </td>
               </tr>
             ) : (
-              slice.map((row) => (
+              slice.map((row, i) => (
                 <tr
                   key={row.id}
-                  onClick={rowHref ? () => router.push(rowHref(row)) : undefined}
+                  onClick={open ? () => open(row) : undefined}
                   className={cn(
                     "transition-colors even:bg-muted/60 hover:bg-accent",
-                    rowHref && "cursor-pointer",
+                    open && "cursor-pointer",
+                    picked.has(row.id) && "bg-accent even:bg-accent",
+                    rowClassName?.(row),
                   )}
                 >
+                  {selectable && (
+                    <td className="w-10 pl-6" onClick={(e) => e.stopPropagation()}>
+                      <Checkbox
+                        checked={picked.has(row.id)}
+                        onCheckedChange={(v) =>
+                          setPicked((p) => {
+                            const next = new Set(p);
+                            if (v) next.add(row.id);
+                            else next.delete(row.id);
+                            return next;
+                          })
+                        }
+                        aria-label="Select row"
+                      />
+                    </td>
+                  )}
+                  {numbered && (
+                    <td className={cn("px-4 tabular-nums text-muted-foreground", !selectable && "pl-6")}>
+                      {current * pageSize + i + 1}
+                    </td>
+                  )}
                   {columns.map((c) => (
                     <td
                       key={c.key}
                       className={cn(
-                        "px-4 py-3.5 align-middle first:pl-6 last:pr-6",
+                        "px-4 py-3.5 align-middle last:pr-6",
+                        !extra && "first:pl-6",
                         c.align === "right" && "text-right",
                         c.className,
                       )}
@@ -178,7 +243,7 @@ export function DataTable<T extends { id: string | number }>({
               <ChevronDown className="size-3.5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {PAGE_SIZES.map((n) => (
+              {pageSizes.map((n) => (
                 <DropdownMenuItem
                   key={n}
                   onClick={() => {
@@ -247,5 +312,36 @@ export function RowActions({ children }: { children: ReactNode }) {
     <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
       {children}
     </div>
+  );
+}
+
+// funnel button with a menu, sits left of the search box like the reference
+export function FilterMenu<V extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: V;
+  options: { value: V; label: string; count?: number }[];
+  onChange: (v: V) => void;
+}) {
+  const active = options.find((o) => o.value === value);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" className="h-9 gap-2 rounded-lg shadow-none">
+          <Filter />
+          {active && options[0]?.value !== value ? active.label : <span className="sr-only">Filter</span>}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-48">
+        {options.map((o) => (
+          <DropdownMenuItem key={o.value} onClick={() => onChange(o.value)} className={cn(o.value === value && "font-medium")}>
+            <span className="flex-1">{o.label}</span>
+            {o.count != null && <span className="text-xs tabular-nums text-muted-foreground">{o.count}</span>}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
