@@ -28,7 +28,10 @@ module.exports = {
   			white: '#FFFFFF',
   			black: '#121723',
   			dark: '#1D2430',
-  			primary: '#FF5722',
+  			primary: {
+  				DEFAULT: 'hsl(var(--primary) / <alpha-value>)',
+  				foreground: 'hsl(var(--primary-foreground) / <alpha-value>)'
+  			},
   			yellow: '#FBB040',
   			'bg-color-dark': '#171C28',
   			'body-color': {

@@ -29,8 +29,9 @@
     --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
+    /* site orange, #FF5722 */
+    --primary: 14 100% 57%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 0 0% 96.1%;
     --secondary-foreground: 0 0% 9%;
     --muted: 0 0% 96.1%;
@@ -58,6 +59,36 @@
     --sidebar-border: 220 13% 82%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
+  /* admin gets its own quieter palette. :has() so dialogs and menus portaled to body pick it up too */
+  :root:has(.admin-root) {
+    --background: 0 0% 100%;
+    --foreground: 224 28% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 28% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 28% 12%;
+    --primary: 226 62% 21%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 226 70% 95%;
+    --secondary-foreground: 226 62% 24%;
+    --muted: 220 16% 96%;
+    --muted-foreground: 220 9% 44%;
+    --accent: 220 16% 95%;
+    --accent-foreground: 224 28% 12%;
+    --border: 220 14% 90%;
+    --input: 220 14% 87%;
+    --ring: 226 62% 40%;
+    --radius: 0.625rem;
+    --sidebar-background: 220 14% 96.5%;
+    --sidebar-foreground: 222 12% 30%;
+    --sidebar-primary: 226 62% 21%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 14% 92.5%;
+    --sidebar-accent-foreground: 224 28% 12%;
+    --sidebar-border: 220 14% 90%;
+    --sidebar-ring: 226 62% 40%;
+  }
+
   .dark {
     --background: 0 0% 3.9%;
     --foreground: 0 0% 98%;
@@ -65,8 +96,8 @@
     --card-foreground: 0 0% 98%;
     --popover: 0 0% 3.9%;
     --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
+    --primary: 14 100% 57%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 0 0% 14.9%;
     --secondary-foreground: 0 0% 98%;
     --muted: 0 0% 14.9%;
