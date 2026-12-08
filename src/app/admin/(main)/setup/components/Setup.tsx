@@ -77,7 +77,7 @@ export default function Setup({data, token}: {data: Profile, token: string}) {
     return (
         <>
             {overlay && <SetupOverlay exit={() => setOverlay(false)} data={data} token={token} />}
-            <Button onClick={() => setOverlay(true)}>Start setup</Button>
+            <Button className="w-full" onClick={() => setOverlay(true)}>Start setup</Button>
         
         </>
     )

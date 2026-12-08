@@ -6,8 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { createUserClient } from "@/lib/supabase/client";
 import { AdminInfo, Profile } from "@/types/db";
-import { InfoIcon } from "lucide-react";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import Image from "next/image";
+import { PageHeader } from "../components/PageHeader";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -18,10 +19,13 @@ export default function Settings({data, className}: {data?: AdminInfo, className
     const [ passwordOverlay, setPasswordOverlay ] = useState<boolean>(false);
     const [ loading, setLoading ] = useState<boolean>(false);
     const [ error, setError ] = useState<string | null>(null);
+    const [ saved, setSaved ] = useState<boolean>(false);
 
     const submitHandler = async (values: Profile) => {
         setLoading(true);
-        if (values.pictureURL.includes('blob')) {
+        setSaved(false);
+        setError(null);
+        if (values.pictureURL?.startsWith('blob:')) {
             const blob = await fetch(values.pictureURL).then(r => r.blob());
             const { data: uploadData, error: uploadError } = await supabase.storage.from('images').upload(`team/${data?.id}.jpg`, blob, {
                 upsert: true
@@ -32,6 +36,7 @@ export default function Settings({data, className}: {data?: AdminInfo, className
                 setLoading(false);
                 return;
             }
+            values.pictureURL = supabase.storage.from('images').getPublicUrl(uploadData.path).data.publicUrl;
         }
         // Only submit editable profile fields — role/email/publish are not user-editable
         // and are blocked by the column-level UPDATE grant on admin.people.
@@ -44,7 +49,7 @@ export default function Settings({data, className}: {data?: AdminInfo, className
             console.error("Error updating profile:", error);
             setError("Error updating profile");
         } else {
-            console.log("Profile updated successfully:", result);
+            setSaved(true);
         }
         setLoading(false);  
     }
@@ -67,14 +72,16 @@ export default function Settings({data, className}: {data?: AdminInfo, className
         if (error) {
             console.error("Error updating password:", error);
             setError("Error updating password");
-            console.log("Password updated successfully:", result);
+        } else {
             setPasswordOverlay(false);
+            passwdForm.reset();
         }
         setLoading(false);
 
     }
     return (
-        <div className={` border-box relative w-full h-full flex flex-grow items-center justify-start gap-4 py-2 ${className}`}>
+        <div className={className}>
+            <PageHeader title="Settings" />
             { passwordOverlay && (
                 <Overlay close={() => {
                     setPasswordOverlay(false);
@@ -97,7 +104,6 @@ export default function Settings({data, className}: {data?: AdminInfo, className
                                     </Field>
                                 )}
                         />
-                        <div className="h-0.5 w-full my-1 dark:bg-amber-50/30 bg-gray-800"></div>
                         <Controller
                                 name="new_password"
                                 control={passwdForm.control}
@@ -135,101 +141,96 @@ export default function Settings({data, className}: {data?: AdminInfo, className
                 </form>
                 </Overlay>
             ) }
-            <div className="flex w-full h-full shadow-xl items-center justify-center dark:bg-[#000000]/30 rounded-xl">
-                
-                <form className="flex flex-col md:flex-row w-[80%] p-4 gap-4" onSubmit={form.handleSubmit(submitHandler)}>
-                    <div className="flex flex-col text-center md:w-[50%] h-full items-start justify-center p-4">
-                            <Controller
-                                    name="pictureURL"
-                                    control={form.control}
-                                    defaultValue={data?.pictureURL || ''}
-                                    render={({ field, fieldState }) => (
-                                        <Field aria-label="Headshot" aria-invalid={!!fieldState.error}>
-                                            <FieldLabel className="text-center">Headshot</FieldLabel>
-                                            
-                                            <Image
-                                                src={field.value}
-                                                alt={`${data?.first_name} ${data?.last_name}`}
-                                                width={300}
-                                                height={300}
-                                                className="rounded-xl"
+            <Card>
+                <form onSubmit={form.handleSubmit(submitHandler)}>
+                    <CardHeader>
+                        <CardTitle className="text-base">Profile</CardTitle>
+                        <CardDescription className="m-0">Your name and headshot show up on the team page.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="grid gap-8 md:grid-cols-[160px_1fr]">
+                        <Controller
+                            name="pictureURL"
+                            control={form.control}
+                            defaultValue={data?.pictureURL || ''}
+                            render={({ field }) => (
+                                <div className="flex flex-col items-start gap-3">
+                                    <Image
+                                        src={field.value || '/images/logo/logo.svg'}
+                                        alt={`${data?.first_name} ${data?.last_name}`}
+                                        width={160}
+                                        height={160}
+                                        unoptimized={field.value?.startsWith('blob:')}
+                                        className="aspect-square rounded-xl border object-cover"
+                                    />
+                                    <Button type="button" variant="outline" size="sm" asChild>
+                                        <label className="cursor-pointer">
+                                            Change photo
+                                            <input
+                                                type="file"
+                                                accept="image/*"
+                                                className="sr-only"
+                                                onChange={(e) => {
+                                                    const file = e.target.files?.[0];
+                                                    if (file) field.onChange(URL.createObjectURL(file));
+                                                }}
                                             />
-                                            <Input type="file" onChange={(e) => {
-                                                field.onChange(e.target.files[0])
-                                            }} placeholder="Headshot" />
-                                        </Field>
-                                    )}
-                                />
-                        
-                        
-                    </div>
-                    <FieldGroup>
-                        
-                        <div className="flex flex-row gap-2">
+                                        </label>
+                                    </Button>
+                                </div>
+                            )}
+                        />
+                        <FieldGroup>
+                            <div className="grid gap-4 sm:grid-cols-2">
                                 <Controller
                                     name="first_name"
                                     control={form.control}
                                     defaultValue={data?.first_name || ''}
                                     render={({ field, fieldState }) => (
-                                        <Field aria-label="First Name" aria-invalid={!!fieldState.error}>
-                                            <FieldLabel>First Name</FieldLabel>
-                                            <Input {...field} placeholder="First Name" />
+                                        <Field aria-invalid={!!fieldState.error}>
+                                            <FieldLabel>First name</FieldLabel>
+                                            <Input {...field} />
                                         </Field>
                                     )}
                                 />
                                 <Controller
-                                name="last_name"
-                                control={form.control}
-                                defaultValue={data?.last_name || ''}
-                                render={({ field, fieldState }) => (
-                                    <Field aria-label="Last Name" aria-invalid={!!fieldState.error}>
-                                        <FieldLabel>Last Name</FieldLabel>
-                                        <Input {...field} placeholder="Last Name" />
-                                    </Field>
-                                )}
-                            />
-                        </div>
-                        <Controller
-                                name="email"
-                                control={form.control}
-                                defaultValue={data?.email || ''}
-                                render={({ field, fieldState }) => (
-                                    <Field aria-label="Email" aria-invalid={!!fieldState.error}>
-                                        <FieldLabel>Email</FieldLabel>
-                                        <Input {...field} placeholder="Email" />
-                                    </Field>
-                                )}
-                        />
-                        
-                        <Controller
-                                name="role"
-                                control={form.control}
-                                disabled={true}
-                                defaultValue={data?.role || ''}
-                                render={({ field, fieldState }) => (
-                                    <Field aria-label="Role" className="flex flex-col items-start"aria-invalid={!!fieldState.error}>
-                                        <FieldLabel>Role</FieldLabel>
-                                        <Input {...field} placeholder="Role" />
-                                        <div className="flex gap-2">
-                                            <InfoIcon className="size-4 text-gray-400" />
-                                            <p className="text-gray-400 text-xs">If your role is incorrect, contact a Technology Coordinator.</p>
-                                        </div>
-                                        
-                                    </Field>
-                                )}
-                            />
-                        <div className="flex flex-col items-center gap-4">
-                            <Button type="submit" className="w-40">{loading ? <Spinner /> : "Save"}</Button>
-                            <div className="h-0.5 w-full dark:bg-amber-50/30 bg-gray-800"></div>
-                            <Button className="w-40" onClick={(e) => {
-                                e.preventDefault();
-                                setPasswordOverlay(true)
-                            }}>Change password</Button>
-                        </div>
-                        
-                    </FieldGroup>
+                                    name="last_name"
+                                    control={form.control}
+                                    defaultValue={data?.last_name || ''}
+                                    render={({ field, fieldState }) => (
+                                        <Field aria-invalid={!!fieldState.error}>
+                                            <FieldLabel>Last name</FieldLabel>
+                                            <Input {...field} />
+                                        </Field>
+                                    )}
+                                />
+                            </div>
+                            <Field>
+                                <FieldLabel>Email</FieldLabel>
+                                <Input value={data?.email || ''} disabled readOnly />
+                            </Field>
+                            <Field>
+                                <FieldLabel>Role</FieldLabel>
+                                <Input value={data?.role || ''} disabled readOnly />
+                                <div className="text-xs text-muted-foreground">
+                                    A Technology Coordinator can change your email or role.
+                                </div>
+                            </Field>
+                        </FieldGroup>
+                    </CardContent>
+                    <CardFooter className="justify-end gap-3 border-t pt-6">
+                        {error && !passwordOverlay && <span className="text-sm text-destructive">{error}</span>}
+                        {saved && <span className="text-sm text-muted-foreground">Saved</span>}
+                        <Button type="submit" disabled={loading}>{loading ? <Spinner /> : "Save"}</Button>
+                    </CardFooter>
                 </form>
-            </div>
+            </Card>
+
+            <Card className="mt-6">
+                <CardHeader className="flex-row items-center justify-between space-y-0">
+                    <CardTitle className="text-base">Password</CardTitle>
+                    <Button variant="outline" onClick={() => setPasswordOverlay(true)}>Change password</Button>
+                </CardHeader>
+            </Card>
         </div>
     )
 }

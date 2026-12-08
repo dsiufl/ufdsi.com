@@ -2,14 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, FileText, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { createUserClient } from '@/lib/supabase/client';
+import { PageHeader } from '../../components/PageHeader';
+import { Row, Section } from '../../components/Section';
 
 export default function NewTemplatePage() {
     const router = useRouter();
@@ -63,69 +62,36 @@ export default function NewTemplatePage() {
     }
 
     return (
-        <div className="container pt-20 max-w-xl">
-            <button
-                onClick={() => router.push('/admin/templates')}
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
-                style={{ background: 'none', padding: 0, fontWeight: 'normal' }}
-            >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to Templates
-            </button>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Layers className="h-5 w-5" />
-                        New Template
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div>
-                        <Label>Name</Label>
-                        <Input
-                            value={name}
-                            onChange={e => setName(e.target.value)}
-                            placeholder="e.g., Workshop Registration"
-                            className="mt-1.5"
-                        />
-                    </div>
-                    <div>
-                        <Label>Description</Label>
-                        <Textarea
-                            value={description}
-                            onChange={e => setDescription(e.target.value)}
-                            placeholder="Brief description of what this template is for"
-                            rows={3}
-                            className="mt-1.5"
-                        />
-                    </div>
-                    <div>
-                        <Label>Category</Label>
-                        <Select value={category} onValueChange={setCategory}>
-                            <SelectTrigger className="mt-1.5">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="general">General</SelectItem>
-                                <SelectItem value="events">Events</SelectItem>
-                                <SelectItem value="surveys">Surveys</SelectItem>
-                                <SelectItem value="applications">Applications</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    {error && <p className="text-red-500 text-sm">{error}</p>}
-
-                    <Button
-                        className="w-full bg-[#FF5722] hover:bg-[#F4511E] text-white"
-                        onClick={handleCreate}
-                        disabled={creating}
-                    >
-                        {creating ? 'Creating...' : 'Create Template'}
-                    </Button>
-                </CardContent>
-            </Card>
+        <div className="max-w-4xl">
+            <PageHeader title="New template" />
+            <Section title="Details">
+                <Row label="Name">
+                    <Input value={name} onChange={e => setName(e.target.value)} placeholder="Workshop registration" autoFocus />
+                </Row>
+                <Row label="Description" hint="Optional">
+                    <Textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} />
+                </Row>
+                <Row label="Category">
+                    <Select value={category} onValueChange={setCategory}>
+                        <SelectTrigger>
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="general">General</SelectItem>
+                            <SelectItem value="events">Events</SelectItem>
+                            <SelectItem value="surveys">Surveys</SelectItem>
+                            <SelectItem value="applications">Applications</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </Row>
+            </Section>
+            <div className="mt-5 flex items-center justify-end gap-3">
+                {error && <p className="m-0 text-sm text-destructive">{error}</p>}
+                <Button variant="outline" onClick={() => router.push('/admin/templates')}>Cancel</Button>
+                <Button onClick={handleCreate} disabled={creating}>
+                    {creating ? 'Creating…' : 'Create template'}
+                </Button>
+            </div>
         </div>
     );
 }

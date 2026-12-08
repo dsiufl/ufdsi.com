@@ -52,9 +52,8 @@ const AboutPage = async () => {
     <main>
       <section className="site-hero" aria-labelledby="about-title">
         <div className="site-wrap site-hero__copy">
-          <p className="site-label">About DSI</p>
           <h1 id="about-title" className="site-h1" style={{ maxWidth: "18ch" }}>
-            Knowledge should be accessible to all.
+            About DSI
           </h1>
           <p className="site-lede">
             UF Data Science and Informatics is a student organization at the University of Florida,

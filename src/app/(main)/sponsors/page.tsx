@@ -27,10 +27,8 @@ export default function SponsorsPage() {
       <section className="site-hero" aria-labelledby="sponsors-title">
         <div className="site-wrap site-hero__grid">
           <div className="site-hero__copy">
-            <p className="site-label">Sponsors</p>
             <h1 id="sponsors-title" className="site-h1">
-              <span>Partner with DSI.</span>
-              <span className="site-dim">Meet the students building with data.</span>
+              Sponsor DSI
             </h1>
             <p className="site-lede">
               Our partnerships connect members and the wider UF community with companies at the

@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { DataTable, Pill } from '../../../components/DataTable';
 import { Progress } from '@/components/ui/progress';
 import {
     Dialog,
@@ -187,42 +186,33 @@ export default function ImportDialog({
                 {/* Step 2: Column Mapping */}
                 {step === 'mapping' && (
                     <div className="space-y-4">
-                        <div className="rounded-lg border border-border">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>CSV Column</TableHead>
-                                        <TableHead>Maps To</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {csvHeaders.map(header => (
-                                        <TableRow key={header}>
-                                            <TableCell className="font-medium">{header}</TableCell>
-                                            <TableCell>
-                                                <Select
-                                                    value={mapping[header] ?? '__none__'}
-                                                    onValueChange={(v) => updateMapping(header, v)}
-                                                >
-                                                    <SelectTrigger className="w-56">
-                                                        <SelectValue placeholder="Skip this column" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="__none__">-- Skip --</SelectItem>
-                                                        {CORE_TARGETS.map(t => (
-                                                            <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                                                        ))}
-                                                        {fieldTargets.map(t => (
-                                                            <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
+                        <DataTable
+                            rows={csvHeaders.map(header => ({ id: header }))}
+                            pageSizes={[50]}
+                            columns={[
+                                { key: 'csv', header: 'CSV column', cell: r => <span className="font-medium text-foreground">{r.id}</span> },
+                                {
+                                    key: 'target',
+                                    header: 'Maps to',
+                                    cell: r => (
+                                        <Select value={mapping[r.id] ?? '__none__'} onValueChange={(v) => updateMapping(r.id, v)}>
+                                            <SelectTrigger className="w-56">
+                                                <SelectValue placeholder="Skip this column" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="__none__">Skip</SelectItem>
+                                                {CORE_TARGETS.map(t => (
+                                                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                                                ))}
+                                                {fieldTargets.map(t => (
+                                                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    ),
+                                },
+                            ]}
+                        />
                         {!hasCoreFields && (
                             <p className="text-sm text-amber-600">
                                 Please map First Name, Last Name, and Email before continuing.
@@ -236,7 +226,6 @@ export default function ImportDialog({
                             <Button
                                 disabled={!hasCoreFields}
                                 onClick={() => setStep('preview')}
-                                className="bg-[#FF5722] hover:bg-[#F4511E] text-white"
                             >
                                 Preview
                                 <ArrowRight className="h-4 w-4 ml-2" />
@@ -255,38 +244,28 @@ export default function ImportDialog({
                             )}
                         </div>
 
-                        <div className="rounded-lg border border-border overflow-x-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>#</TableHead>
-                                        <TableHead>Name</TableHead>
-                                        <TableHead>Email</TableHead>
-                                        <TableHead>Status</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {previewRows.map(({ index, mapped, errors }) => (
-                                        <TableRow key={index} className={errors.length > 0 ? 'bg-amber-50 dark:bg-amber-900/10' : ''}>
-                                            <TableCell className="text-muted-foreground">{index + 1}</TableCell>
-                                            <TableCell>{mapped.first_name} {mapped.last_name}</TableCell>
-                                            <TableCell>{mapped.email}</TableCell>
-                                            <TableCell>
-                                                {errors.length > 0 ? (
-                                                    <Badge variant="secondary" className="bg-amber-100 text-amber-700">
-                                                        {errors[0]}
-                                                    </Badge>
-                                                ) : (
-                                                    <Badge variant="secondary" className="bg-green-100 text-green-700">
-                                                        Ready
-                                                    </Badge>
-                                                )}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
+                        <DataTable
+                            rows={previewRows.map(r => ({ ...r, id: r.index }))}
+                            pageSizes={[5]}
+                            columns={[
+                                { key: 'n', header: '#', className: 'w-12', cell: r => <span className="text-muted-foreground">{r.index + 1}</span> },
+                                {
+                                    key: 'name',
+                                    header: 'Name',
+                                    cell: r => (
+                                        <div>
+                                            <div className="font-medium text-foreground">{r.mapped.first_name} {r.mapped.last_name}</div>
+                                            <div className="mt-0.5 text-[13px] text-muted-foreground">{r.mapped.email}</div>
+                                        </div>
+                                    ),
+                                },
+                                {
+                                    key: 'status',
+                                    header: 'Status',
+                                    cell: r => r.errors.length > 0 ? <Pill tone="amber">{r.errors[0]}</Pill> : <Pill tone="green">Ready</Pill>,
+                                },
+                            ]}
+                        />
                         {csvRows.length > 10 && (
                             <p className="text-sm text-muted-foreground">Showing first 10 of {csvRows.length} rows</p>
                         )}
@@ -321,7 +300,6 @@ export default function ImportDialog({
                             </Button>
                             <Button
                                 onClick={handleImport}
-                                className="bg-[#FF5722] hover:bg-[#F4511E] text-white"
                             >
                                 Import {csvRows.length - totalErrors} Rows
                             </Button>
@@ -370,7 +348,6 @@ export default function ImportDialog({
                                     onOpenChange(false);
                                     onComplete();
                                 }}
-                                className="bg-[#FF5722] hover:bg-[#F4511E] text-white"
                             >
                                 Done
                             </Button>

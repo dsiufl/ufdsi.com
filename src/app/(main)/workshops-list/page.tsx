@@ -81,13 +81,12 @@ export default async function WorkshopsPage() {
     <main>
       <section className="site-intro" aria-labelledby="workshops-title">
         <div className="site-wrap">
-          <p className="site-label">Workshops</p>
           <h1
             id="workshops-title"
             className="site-h1"
             style={{ maxWidth: "14ch" }}
           >
-            Learn by doing.
+            Workshops
           </h1>
           <p className="site-lede">
             Hands-on sessions, from a first pandas DataFrame to neural networks

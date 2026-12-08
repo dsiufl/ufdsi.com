@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
-  BookOpen,
   Calendar,
+  ExternalLink,
   FileText,
   GraduationCap,
-  LayoutDashboard,
+  House,
   Layers,
   Newspaper,
+  Plus,
   Settings,
   Users,
   Wrench,
@@ -29,26 +30,37 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
+  SidebarRail,
+  SidebarSeparator,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { AdminTopBar } from "./AdminTopBar";
-import AuthFooter from "./AuthFooter";
-import SidebarLogo from "./SidebarLogo";
+import { Separator } from "@/components/ui/separator";
+import { AdminBreadcrumbs } from "./AdminBreadcrumbs";
+import { NavUser } from "./NavUser";
 
 export type AdminNavItem = {
   title: string;
   href: string;
 };
 
-function navItemIsActive(pathname: string, href: string) {
-  if (href === "/admin/dashboard") {
-    return pathname === href;
-  }
+type OpenForm = { id: string; title: string };
+
+// same order everywhere so a form keeps its color
+export const DOT_COLORS = ["bg-[#ff5722]", "bg-[#0021a5]", "bg-amber-400", "bg-sky-500", "bg-teal-500", "bg-rose-400"];
+
+const ORDER = ["dashboard", "forms", "workshops", "symposium", "news", "projects", "templates", "users"];
+
+function rank(href: string) {
+  const i = ORDER.findIndex((k) => href.includes(k));
+  return i === -1 ? ORDER.length : i;
+}
+
+function isActive(pathname: string, href: string) {
+  if (href === "/admin/dashboard") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function iconForHref(href: string): LucideIcon {
-  if (href.includes("dashboard")) return LayoutDashboard;
+function iconFor(href: string): LucideIcon {
   if (href.includes("forms")) return FileText;
   if (href.includes("users")) return Users;
   if (href.includes("symposium")) return GraduationCap;
@@ -56,131 +68,138 @@ function iconForHref(href: string): LucideIcon {
   if (href.includes("news")) return Newspaper;
   if (href.includes("templates")) return Layers;
   if (href.includes("projects")) return Wrench;
-  return LayoutDashboard;
+  return House;
 }
+
+const itemClass =
+  "h-11 gap-3 rounded-xl px-3 text-[15px] text-sidebar-foreground [&>svg]:size-[18px] [&>svg]:text-sidebar-foreground/80 hover:bg-sidebar-accent data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-foreground data-[active=true]:[&>svg]:text-primary group-data-[collapsible=icon]:!size-10 group-data-[collapsible=icon]:!p-2.5";
 
 export function AdminShell({
   navItems,
+  openForms,
   children,
   user,
 }: {
   navItems: AdminNavItem[];
+  openForms: OpenForm[];
   children: ReactNode;
-  user?: { firstName: string; lastName: string };
+  user?: { firstName: string; lastName: string; email?: string | null; role?: string | null };
 }) {
   const pathname = usePathname();
-
-  const dashboardItem = navItems.find((i) => i.href === "/admin/dashboard");
-  const restItems = navItems.filter((i) => i.href !== "/admin/dashboard");
+  const items = [...navItems].sort((a, b) => rank(a.href) - rank(b.href));
 
   return (
-    <SidebarProvider defaultOpen>
-      <Sidebar
-        collapsible="offcanvas"
-        className="border-r border-sidebar-border"
-      >
-        <SidebarHeader className="gap-1 border-b border-sidebar-border px-3 py-4">
-          <SidebarLogo />
-          <p className="px-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Admin · v1
-          </p>
-        </SidebarHeader>
-        <SidebarContent className="gap-0 px-2 py-4">
-          {dashboardItem ? (
-            <SidebarGroup>
-              <SidebarGroupLabel className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                General
+    <SidebarProvider defaultOpen className="admin-root" style={{ "--sidebar-width": "17.5rem" } as React.CSSProperties}>
+      <Sidebar variant="inset" collapsible="icon" className="px-1">
+        <SidebarHeader className="pt-4">{user && <NavUser {...user} />}</SidebarHeader>
+
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-1">
+                {items.map((item) => {
+                  const Icon = iconFor(item.href);
+                  const badge = item.href.includes("forms") && openForms.length > 0 ? openForms.length : null;
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        tooltip={item.title}
+                        isActive={isActive(pathname, item.href)}
+                        className={itemClass}
+                      >
+                        <Link href={item.href}>
+                          <Icon />
+                          <span>{item.title === "Dashboard" ? "Home" : item.title}</span>
+                          {badge && (
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground group-data-[collapsible=icon]:hidden">
+                              {badge}
+                            </span>
+                          )}
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+
+          <SidebarSeparator className="mx-3 my-2" />
+
+          <SidebarGroup className="group-data-[collapsible=icon]:hidden">
+            <div className="mb-1 flex items-center justify-between px-3">
+              <SidebarGroupLabel className="h-auto px-0 text-[15px] font-normal text-sidebar-foreground">
+                Open forms
               </SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-0.5">
-                  <SidebarMenuItem>
+              <Link
+                href="/admin/forms/new"
+                className="flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-sm font-medium text-secondary-foreground transition-colors hover:bg-primary/15"
+              >
+                <Plus className="size-3.5" />
+                New
+              </Link>
+            </div>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {openForms.length === 0 && (
+                  <li className="px-3 py-2 text-sm text-muted-foreground">None open right now</li>
+                )}
+                {openForms.map((form, i) => (
+                  <SidebarMenuItem key={form.id}>
                     <SidebarMenuButton
                       asChild
-                      isActive={navItemIsActive(
-                        pathname,
-                        dashboardItem.href,
-                      )}
-                      className="h-9 text-[13px]"
+                      isActive={pathname === `/admin/forms/${form.id}`}
+                      className="h-10 gap-3 rounded-xl px-3 text-[15px] hover:bg-sidebar-accent data-[active=true]:bg-sidebar-accent data-[active=true]:font-normal"
                     >
-                      <Link href={dashboardItem.href}>
-                        <LayoutDashboard className="size-4 shrink-0 opacity-80" />
-                        <span>{dashboardItem.title}</span>
+                      <Link href={`/admin/forms/${form.id}`}>
+                        <span className={`size-3 shrink-0 rounded-[4px] ${DOT_COLORS[i % DOT_COLORS.length]}`} />
+                        <span>{form.title}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ) : null}
-
-          {restItems.length > 0 ? (
-            <SidebarGroup className="mt-4">
-              <SidebarGroupLabel className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                DSI
-              </SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-0.5">
-                  {restItems.map((item) => {
-                    const Icon = iconForHref(item.href);
-                    return (
-                      <SidebarMenuItem key={item.href}>
-                        <SidebarMenuButton
-                          asChild
-                          isActive={navItemIsActive(pathname, item.href)}
-                          className="h-9 text-[13px]"
-                        >
-                          <Link href={item.href}>
-                            <Icon className="size-4 shrink-0 opacity-80" />
-                            <span>{item.title}</span>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ) : null}
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
         </SidebarContent>
-        <SidebarFooter className="gap-3 border-t border-sidebar-border p-3">
-          <div className="flex flex-col gap-1 px-1">
-            <Link
-              href="/admin/settings"
-              className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            >
-              <Settings className="size-4 opacity-80" />
-              Settings
-            </Link>
-            <a
-              href="https://ufdsi.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            >
-              <BookOpen className="size-4 opacity-80" />
-              Documentation
-            </a>
-          </div>
-          <AuthFooter />
+
+        <SidebarFooter className="pb-4">
+          <SidebarMenu className="gap-1">
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="View site" className={itemClass}>
+                <a href="/" target="_blank" rel="noopener noreferrer">
+                  <ExternalLink />
+                  <span>View site</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                tooltip="Settings"
+                isActive={isActive(pathname, "/admin/settings")}
+                className={itemClass}
+              >
+                <Link href="/admin/settings">
+                  <Settings />
+                  <span>Settings</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
         </SidebarFooter>
+        <SidebarRail />
       </Sidebar>
-      <SidebarInset className="flex min-h-svh flex-col bg-muted/50">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background px-4 md:px-6">
-          <SidebarTrigger className="-ml-1 md:hidden" />
-          <span className="flex-1 text-sm font-semibold tracking-tight md:hidden">
-            DSI Admin
-          </span>
-          <div className="ml-auto flex items-center justify-end md:flex-1">
-            {user ? (
-              <AdminTopBar
-                firstName={user.firstName}
-                lastName={user.lastName}
-              />
-            ) : null}
-          </div>
+
+      <SidebarInset className="min-w-0 border md:peer-data-[variant=inset]:my-3 md:peer-data-[variant=inset]:mr-3 md:peer-data-[variant=inset]:rounded-[28px] md:peer-data-[variant=inset]:shadow-none">
+        <header className="flex h-14 shrink-0 items-center gap-2 px-6 lg:px-10">
+          <SidebarTrigger className="-ml-2 text-muted-foreground" />
+          <Separator orientation="vertical" className="mr-2 h-4" />
+          <AdminBreadcrumbs />
         </header>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
-          {children}
+        <div className="flex-1 px-6 pb-10 lg:px-10">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
         </div>
       </SidebarInset>
     </SidebarProvider>

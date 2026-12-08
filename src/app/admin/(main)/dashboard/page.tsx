@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 import type { Activity, AdminInfo, Speaker, Symposium } from "@/types/db";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -59,6 +60,14 @@ function buildActivityDescription(
       description += ` news article ${title}`;
       break;
     }
+    case "workshops":
+    case "projects":
+    case "forms": {
+      const row = (activity.new_data ?? activity.old_data ?? {}) as { title?: string };
+      const noun = activity.table_name.replace(/s$/, "");
+      description += row.title ? ` ${noun} ${row.title}` : ` a ${noun}`;
+      break;
+    }
     default:
       description += ` on ${activity.table_name}`;
   }
@@ -90,22 +99,48 @@ export default async function Page() {
     .from("activity_log")
     .select("*, people (first_name, last_name)")
     .order("created_at", { ascending: false })
-    .limit(25);
+    .limit(12);
 
   const { data: workshops } = await supabase
     .from("workshops")
     .select("*")
+    .gte("datetime", new Date().toISOString())
     .order("datetime", { ascending: true })
-    .limit(12);
+    .limit(5);
+
+  // submissions are behind RLS, so counts go through the service key like the forms page
+  const admin = createAdminClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_ADMIN_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  );
+  const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [{ data: forms }, { data: subs }] = await Promise.all([
+    admin.from("forms").select("id, title, slug, status, deadline, capacity").order("created_at", { ascending: false }),
+    admin.from("form_submissions").select("form_id, status, submitted_at"),
+  ]);
+  const counts: Record<string, { total: number; week: number }> = {};
+  for (const sub of subs ?? []) {
+    const c = (counts[sub.form_id] ??= { total: 0, week: 0 });
+    if (sub.status !== "cancelled") c.total++;
+    if (sub.submitted_at && sub.submitted_at >= weekAgo) c.week++;
+  }
+
 
   const rows: ActivityRow[] = (activities ?? []).map((activity) => ({
     id: activity.id,
     description: buildActivityDescription(activity as Activity),
+    // activity_log.created_at has no timezone but is stored in UTC
     created_at:
       typeof activity.created_at === "string"
-        ? activity.created_at
+        ? /[zZ]|[+-]\d\d:?\d\d$/.test(activity.created_at)
+          ? activity.created_at
+          : `${activity.created_at}Z`
         : new Date(activity.created_at).toISOString(),
     table_name: activity.table_name,
+    actor: activity.people
+      ? `${activity.people.first_name} ${activity.people.last_name}`
+      : null,
   }));
 
   const workshopCards: WorkshopCard[] = (workshops ?? []).map((w) => ({
@@ -121,14 +156,16 @@ export default async function Page() {
     link: w.link,
   }));
 
-  const roleLabel = `${data.role} · Data Science and Informatics`;
-
   return (
     <DashboardView
       firstName={data.first_name ?? "there"}
-      roleLabel={roleLabel}
       activities={rows}
       workshops={workshopCards}
+      forms={(forms ?? []).map((f) => ({
+        ...f,
+        responses: counts[f.id]?.total ?? 0,
+        thisWeek: counts[f.id]?.week ?? 0,
+      }))}
     />
   );
 }

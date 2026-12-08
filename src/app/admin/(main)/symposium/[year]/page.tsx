@@ -16,15 +16,8 @@ export default async function Page({
     const cookieStore = await cookies()
     const supabase = await createClient(cookieStore);
     const {data: symposium}: {data: Symposium} = await supabase.from("symposiums").select().eq("id", year).single();
+    if (!symposium) notFound();
     const {data: speakers} = await supabase.from("speakers").select().eq("symposium", symposium.year);
-    if (!symposium || !speakers) {
-        notFound();
-        return;
-    }
-    return (
-        <div className="pt-[10%]">
-             <Editor speakers={speakers} symposium={symposium} /> 
-        </div>
-        
-    )
+    if (!speakers) notFound();
+    return <Editor speakers={speakers} symposium={symposium} />;
 }

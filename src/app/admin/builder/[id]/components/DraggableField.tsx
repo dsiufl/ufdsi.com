@@ -20,8 +20,8 @@ export default function DraggableField({ type, label, disabled }: { type: FieldT
         <div
             ref={(node) => { drag(node); }}
             className={cn(
-                'flex items-center gap-2 rounded-md border border-border bg-card p-2.5 text-sm transition-all',
-                disabled ? 'cursor-not-allowed opacity-50' : 'cursor-move hover:border-[#FF5722] hover:bg-accent',
+                'flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-sm transition-colors',
+                disabled ? 'cursor-not-allowed opacity-50' : 'cursor-move hover:border-primary/40 hover:bg-secondary/60',
                 isDragging && 'opacity-50'
             )}
             title={disabled ? 'This field type is not yet available' : undefined}

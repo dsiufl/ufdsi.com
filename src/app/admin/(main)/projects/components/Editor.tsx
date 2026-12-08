@@ -1,21 +1,19 @@
 'use client';
 import { useContext, useState } from "react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EllipsisIcon, PlusIcon } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PageHeader } from "../../components/PageHeader";
+import { Edit, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Overlay from "@/components/Overlay/Overlay";
 import { createUserClient } from "@/lib/supabase/client";
-import { Spinner } from "@/components/ui/spinner";
 import { Project } from "@/types/db";
 import EditProject from "./EditProject";
 import { AlertContext } from "@/app/AlertProvider";
-import { error } from "console";
+import { DataTable, RowActions } from "../../components/DataTable";
 
 export default function Editor({projects}: {projects: Project[]}) {
     const [projectList, setprojectList] = useState<Project[]>(projects);
-    const [selectedProject, setSelectedProject] = useState<Project | null>(null);
     const [newProject, setNewProject] = useState<boolean>(false);
     const [editProject, setEditProject] = useState<Project | undefined>(undefined);
     const [deleteProject, setDeleteProject] = useState<Project | undefined>(undefined);
@@ -99,77 +97,109 @@ export default function Editor({projects}: {projects: Project[]}) {
             </>
         )
     }
-    const DeleteProjectOverlay = () => {
-        const [ loading, setLoading ] = useState(false);
-        return (
-            <Overlay close={() => setDeleteProject(undefined)} title="Delete Project">
-                <div className="flex flex-col items-center gap-4">
-                    <p>Are you sure you want to delete the project {deleteProject?.title}?</p>
-                    <div className="flex gap-4">
-                        <Button variant="destructive" onClick={async () => {
-                            setLoading(true);
-                            await supabase.from('projects').delete().eq('id', deleteProject?.id).then(res => {
-                                if (res.error) {
-                                    console.error("Error deleting project:", res.error);
-                                    alertCtx.setAlert("error", "Error deleting project:" + res.error)
-                                } else {
-                                    console.log("Project deleted:", deleteProject);
-                                    setprojectList(projectList.filter(w => w.id !== deleteProject?.id));
-                                    setDeleteProject(undefined);
-                                }
-                            });
-                            setLoading(false);
-                        }}>{loading ? <Spinner /> : "Delete"}</Button>
-                        <Button onClick={() => setDeleteProject(undefined)}>Cancel</Button>
-                    </div>
-                </div>  
-            </Overlay>
-        )
-    }
+    const [deleting, setDeleting] = useState(false);
+    const confirmDelete = async () => {
+        if (!deleteProject) return;
+        setDeleting(true);
+        const res = await supabase.from('projects').delete().eq('id', deleteProject.id);
+        if (res.error) {
+            alertCtx.setAlert("error", "Error deleting project: " + res.error.message);
+        } else {
+            setprojectList(projectList.filter(w => w.id !== deleteProject.id));
+            setDeleteProject(undefined);
+        }
+        setDeleting(false);
+    };
+
     return (
-        <div className="w-full flex flex-col items-center">
-            <Button onClick={() => {
-                setNewProject(true)
-            }}><PlusIcon /> Add project</Button>
+        <>
+            <PageHeader title="Projects" />
             {newProject && <NewProjectOverlay />}
             {editProject && <EditProjectOverlay />}
-            <Table className="w-full bg-sky-50 dark:bg-gray-700 max-h-[40rem]">
-                    <TableHeader className="!sticky top-0 bg-sky-100 dark:bg-black">
-                        <TableRow className="text-left max-w-fit">
-                            <TableCell className="w-fit">Title</TableCell>
-                            <TableCell>Lead</TableCell>
-                            <TableCell></TableCell>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody className="text-left">
-                        {projectList.filter(s => s).map(project => (
-                            <TableRow className="text-left" key={project.id}>
-                                <TableCell className="w-fit">{project.title}</TableCell>
-                                <TableCell>{project.lead}</TableCell>
-                               
-                                <TableCell>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <EllipsisIcon className="cursor-pointer" />
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent>
-                                            <DropdownMenuItem onClick={() => {
-                                                setEditProject(project)
-                                            }}>
-                                                Edit
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => {
-                                                setEditProject(project)
-                                            }}>
-                                                Delete
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-        </div>
+            <DataTable
+                rows={projectList.filter(Boolean)}
+                columns={[
+                    {
+                        key: "title",
+                        header: "Project",
+                        sortValue: (p) => (p.title ?? "").toLowerCase(),
+                        cell: (p) => (
+                            <div className="min-w-0 max-w-xl">
+                                <div className="font-medium text-foreground">{p.title}</div>
+                                {p.description && <div className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{p.description}</div>}
+                            </div>
+                        ),
+                    },
+                    { key: "lead", header: "Lead", sortValue: (p) => p.lead ?? "", cell: (p) => p.lead },
+                    {
+                        key: "link",
+                        header: "Link",
+                        cell: (p) =>
+                            p.link ? (
+                                <a href={p.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="text-primary hover:underline">
+                                    {p.link.replace(/^https?:\/\//, "").slice(0, 32)}
+                                </a>
+                            ) : (
+                                <span className="text-muted-foreground">—</span>
+                            ),
+                    },
+                    {
+                        key: "actions",
+                        header: "",
+                        className: "w-12",
+                        cell: (item) => (
+                <RowActions>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Project actions">
+                                <MoreVertical />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setTimeout(() => setEditProject(item), 0)}>
+                                <Edit />
+                                Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                className="text-destructive"
+                                onSelect={() => setTimeout(() => setDeleteProject(item), 0)}
+                            >
+                                <Trash2 />
+                                Delete
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </RowActions>
+                        ),
+                    },
+                ]}
+                searchText={(p) => `${p.title ?? ""} ${p.lead ?? ""} ${p.description ?? ""}`}
+                searchPlaceholder="Search projects…"
+                empty="No projects yet"
+                action={
+                    <Button onClick={() => setNewProject(true)}>
+                        <Plus />
+                        Add project
+                    </Button>
+                }
+            />
+
+            <Dialog open={!!deleteProject} onOpenChange={(open) => !open && setDeleteProject(undefined)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Delete project</DialogTitle>
+                        <DialogDescription>
+                            &ldquo;{deleteProject?.title}&rdquo; will be removed from the site. This can&apos;t be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeleteProject(undefined)}>Cancel</Button>
+                        <Button variant="destructive" onClick={confirmDelete} disabled={deleting}>
+                            {deleting ? "Deleting…" : "Delete"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
     )
 }

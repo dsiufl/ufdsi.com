@@ -4,21 +4,19 @@ import { useContext, useEffect, useState } from "react";
 import { AgendaItem, type Speaker, type Symposium } from "@/types/db";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Overlay from "@/components/Overlay/Overlay";
 import EditSpeakerOverlay from "./EditSpeakerOverlay";
-import { Calendar, DeleteIcon, EllipsisIcon, PlusIcon } from "lucide-react";
+import { Calendar, EllipsisIcon, PlusIcon, Trash2 } from "lucide-react";
 import { Calendar as CalendarElement } from "@/components/ui/calendar";
 import { Spinner } from "@/components/ui/spinner";
 import { createUserClient } from "@/lib/supabase/client";
 import NewSpeakerOverlay from "./NewSpeakerOverlay";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Input } from "@/components/ui/input";
-import { Alert } from "@/components/ui/alert";
 import { AlertContext } from "@/app/AlertProvider";
-import TableCellCustom from "./TableCellCustom";
+import InlineEdit from "./InlineEdit";
+import { PageHeader } from "../../../components/PageHeader";
+import { DataTable, Pill, RowActions } from "../../../components/DataTable";
 
 
 const KeynoteSpeaker = ({ speaker, onClick }: { speaker: Speaker; onClick?: () => void }) => (
@@ -26,7 +24,7 @@ const KeynoteSpeaker = ({ speaker, onClick }: { speaker: Speaker; onClick?: () =
       className="group cursor-pointer transition-all duration-300 mb-4 w-full"
       onClick={onClick}
     >
-      <div className="bg-gradient-to-r from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20 rounded-2xl shadow-lg transition-shadow duration-300 overflow-hidden border border-purple-200 dark:border-purple-800">
+      <div className="rounded-2xl overflow-hidden border bg-card">
         <div className="md:flex">
           <div className="md:w-1/3 relative">
             <Image
@@ -37,15 +35,14 @@ const KeynoteSpeaker = ({ speaker, onClick }: { speaker: Speaker; onClick?: () =
               priority
               sizes="100%, 33vh"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
           </div>
           
           <div className="md:w-2/3 p-8">
-            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4 group-hover:text-purple-600 transition-colors duration-200">
+            <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
               {speaker.name}
             </h2>
             
-            <p className="text-lg text-purple-600 dark:text-purple-400 mb-4 font-medium">
+            <p className="text-lg text-muted-foreground mb-4 font-medium">
               {speaker.affiliation}
             </p>
             
@@ -54,7 +51,7 @@ const KeynoteSpeaker = ({ speaker, onClick }: { speaker: Speaker; onClick?: () =
             </h3>
             
             <div className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-              📅 {speaker.time} • 📍 {speaker.location}
+              {speaker.time} · {speaker.location}
             </div>
             
             <p className="text-gray-600 dark:text-gray-300 line-clamp-4">
@@ -78,17 +75,14 @@ export default function Editor({symposium, speakers}: {
     const [editSpeakerOverlay, setEditSpeakerOverlay] = useState<Speaker | undefined>(undefined);
     const [newSpeakerOverlay, setNewSpeakerOverlay] = useState<boolean>(false);
     const [saveState, setSaveState] = useState<"unsaved" | "saving" | "saved">("unsaved");
-    const [agenda, setAgenda] = useState<AgendaItem[]>(symposium.agenda ?? []);
+    const [agenda, setAgenda] = useState<AgendaItem[]>(() => (symposium.agenda ??= []));
     const supabase = createUserClient();
-    useEffect(() => {
-        if (!symposium.agenda) {
-            symposium.agenda = [];
-        }
-    }, [])
+    const edit = (id: string, patch: Partial<AgendaItem>) =>
+        setAgenda(prev => prev.map(i => i.id === id ? { ...i, ...patch } : i));
+
     useEffect(() => {
         const ogKeynote = speakers.find(s => s.id === symposium.keynote)
         if (newSpeakers !== speakers || keynote !== ogKeynote || symposium.agenda !== agenda) {
-            console.log("changed")
             setChanged(true);
             setSaveState("unsaved");
         } else {
@@ -100,9 +94,33 @@ export default function Editor({symposium, speakers}: {
     return (
         <>
         <TooltipProvider>
-        <div className="w-full flex justify-center">
-            <h2>Editing: DSI Spring Symposium {symposium.year}</h2>
-        </div>
+        <PageHeader
+            title={`Symposium ${symposium.year}`}
+            actions={
+                <DropdownMenu modal={true}>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="outline">
+                            <Calendar />
+                            {newDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <CalendarElement
+                            mode="single"
+                            defaultMonth={newDate}
+                            selected={newDate}
+                            onSelect={(e) => {
+                                if (e) {
+                                    setNewDate(e);
+                                    setChanged(true);
+                                    setSaveState("unsaved");
+                                }
+                            }}
+                        />
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            }
+        />
         {
             newSpeakerOverlay && (
                 <NewSpeakerOverlay
@@ -146,116 +164,92 @@ export default function Editor({symposium, speakers}: {
                 />
             )
         }
-        <div className="relative w-full h-fit min-h-screen lg:h-[80%] rounded-xl px-[10%] py-10 bg-gray-200 dark:bg-[#000000]/70">
-            <div className="w-full flex justify-center">
-                <DropdownMenu modal={true}>
-                    <DropdownMenuTrigger asChild>
-                        <div className="hover:cursor-pointer hover:underline flex gap-1">
-                            <Calendar />
-                            <p>
-                                {newDate.toLocaleDateString('en-US', {
-                                    year: 'numeric',
-                                    month: 'long',
-                                    day: '2-digit',
-                                })}
-                            </p>
+        <div className="space-y-8 pb-24">
+            <section>
+                <h2 className="m-0 mb-3 text-lg font-semibold">Keynote</h2>
+                {keynote ? (
+                    <div className="relative">
+                        <KeynoteSpeaker speaker={keynote} onClick={() => setEditSpeakerOverlay(keynote)} />
+                        <div className="absolute right-4 top-4">
+                            <DropdownMenu modal={false}>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline" size="icon" className="h-8 w-8 bg-card" aria-label="Keynote actions"><EllipsisIcon /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => setEditSpeakerOverlay(keynote)}>Edit speaker</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => setKeynote(undefined)}>Remove keynote</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                        <CalendarElement
-                            mode="single"
-                            defaultMonth={newDate}
-                            className="!text-black"
-                            selected={newDate}
-                            
-                            onSelect={(e) => {
-                                if (e) {
-                                    setNewDate(e);
-                                    setChanged(true);
-                                    setSaveState("unsaved");
-                                }
-                            }}
-                        />
-                        
-                    </DropdownMenuContent>
-                </DropdownMenu>
-                
-            </div>
-            <h2>Keynote</h2>
-            {keynote ? (
-            <div className="flex flex-col items-center justify-center">
-                <KeynoteSpeaker speaker={keynote} />
-                <DropdownMenu modal={false} dir="ltr" >
-                    <DropdownMenuTrigger asChild>
-                        <Button>Edit</Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent>
-                        <DropdownMenuItem onClick={() => {
-                            setEditSpeakerOverlay(keynote);
-                        }}>
-                            Edit speaker
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => {
-                            setKeynote(undefined)
-                        }}>
-                            Remove keynote
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-            ) : 
-            <div className="w-full flex flex-col place-items-center">
-                <p>No keynote speaker selected.</p>
-                { newSpeakers.length > 0 && <Button>Select a keynote speaker</Button>}
-            </div>
-        }
-        <h2>Speakers</h2>
-        <Button onClick={() => {
-            setNewSpeakerOverlay(true);
-        }}>Add a new speaker</Button>
-        {
-            [...diffs, ...newSpeakers].length > 0 && 
-                <Table className="w-full bg-sky-50 dark:bg-gray-700 max-h-[40rem]">
-                    <TableHeader className="!sticky top-0 bg-sky-100 dark:bg-black">
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Affiliation</TableHead>
-                            <TableHead>Title of Talk</TableHead>
-                            <TableHead>Time</TableHead>
-                            <TableHead>Location</TableHead>
-                            <TableHead></TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {[...diffs, ...newSpeakers].filter(s => !s.deleted).map(speaker => (
-                            <TableRow className="w-full" key={speaker.id}>
-                                <TableCell>{speaker.name}</TableCell>
-                                <TableCell>{speaker.affiliation}</TableCell>
-                                <TableCell>{speaker.title}</TableCell>
-                                <TableCell>{speaker.time}</TableCell>
-                                <TableCell>{speaker.location}</TableCell>
-                                <TableCell>
+                    </div>
+                ) : (
+                    <div className="flex items-center justify-between rounded-[24px] border border-dashed bg-card px-6 py-8">
+                        <p className="m-0 text-sm text-muted-foreground">No keynote yet. Pick one from the speakers below.</p>
+                    </div>
+                )}
+            </section>
+
+            <section>
+                <h2 className="m-0 mb-3 text-lg font-semibold">Speakers</h2>
+                <DataTable
+                    rows={[...diffs, ...newSpeakers].filter(s => !s.deleted).map((speaker, i) => ({ id: speaker.id ?? `new-${i}`, speaker }))}
+                    numbered
+                    searchText={({ speaker: s }) => `${s.name} ${s.affiliation} ${s.title}`}
+                    searchPlaceholder="Search speakers…"
+                    empty="No speakers yet"
+                    onRowClick={({ speaker }) => setEditSpeakerOverlay(speaker)}
+                    action={<Button onClick={() => setNewSpeakerOverlay(true)}><PlusIcon /> Add speaker</Button>}
+                    columns={[
+                        {
+                            key: 'name',
+                            header: 'Speaker',
+                            sortValue: ({ speaker: s }) => s.name.toLowerCase(),
+                            cell: ({ speaker: s }) => (
+                                <div className="flex items-center gap-3">
+                                    {s.cover ? (
+                                        <Image src={s.cover} alt="" width={36} height={36} unoptimized className="size-9 shrink-0 rounded-full object-cover" />
+                                    ) : (
+                                        <div className="size-9 shrink-0 rounded-full bg-secondary" />
+                                    )}
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 font-medium text-foreground">
+                                            {s.name}
+                                            {keynote?.id === s.id && <Pill tone="orange">Keynote</Pill>}
+                                        </div>
+                                        <div className="mt-0.5 text-[13px] text-muted-foreground">{s.affiliation}</div>
+                                    </div>
+                                </div>
+                            ),
+                        },
+                        {
+                            key: 'talk',
+                            header: 'Talk',
+                            sortValue: ({ speaker: s }) => s.title?.toLowerCase(),
+                            cell: ({ speaker: s }) => <span className="line-clamp-2 max-w-sm">{s.title}</span>,
+                        },
+                        {
+                            key: 'when',
+                            header: 'When',
+                            sortValue: ({ speaker: s }) => s.time,
+                            cell: ({ speaker: s }) => (
+                                <div>
+                                    <div className="text-foreground">{s.time}</div>
+                                    <div className="mt-0.5 text-[13px] text-muted-foreground">{s.location}</div>
+                                </div>
+                            ),
+                        },
+                        {
+                            key: 'actions',
+                            header: '',
+                            className: 'w-12',
+                            cell: ({ speaker }) => (
+                                <RowActions>
                                     <DropdownMenu modal={false}>
                                         <DropdownMenuTrigger asChild>
-                                            <EllipsisIcon className="cursor-pointer" />
+                                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Speaker actions"><EllipsisIcon /></Button>
                                         </DropdownMenuTrigger>
-                                        <DropdownMenuContent>
-                                            <DropdownMenuItem onClick={() => {
-                                                setEditSpeakerOverlay(speaker)
-                                            }}>
-                                                Edit
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => {
-                                                setNewSpeakers(prev =>  prev.filter(s => s.id !== speaker.id))
-                                                setDiffs(prev => {
-                                                    if (prev.findIndex(s => s.id === speaker.id) !== -1) return prev; 
-                                                    console.log("marking speaker as deleted:", speaker)
-                                                    prev.push({...speaker, deleted: true})
-                                                    return prev;
-                                                })
-                                            }}>
-                                                Delete
-                                            </DropdownMenuItem>
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem onClick={() => setEditSpeakerOverlay(speaker)}>Edit</DropdownMenuItem>
                                             <DropdownMenuItem onClick={() => {
                                                 if (keynote && keynote.id === speaker.id) {
                                                     alertCtx.setAlert('error', "This speaker is currently the keynote. Please select a different keynote before setting this speaker as a regular speaker.")
@@ -267,76 +261,69 @@ export default function Editor({symposium, speakers}: {
                                             }}>
                                                 Set keynote
                                             </DropdownMenuItem>
+                                            <DropdownMenuItem className="text-destructive" onClick={() => {
+                                                setNewSpeakers(prev => prev.filter(s => s.id !== speaker.id))
+                                                setDiffs(prev => {
+                                                    if (prev.findIndex(s => s.id === speaker.id) !== -1) return prev;
+                                                    return [...prev, { ...speaker, deleted: true }];
+                                                })
+                                            }}>
+                                                Delete
+                                            </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-        }
-        <h2 className="mt-5">Agenda</h2>
-        <Table className="w-full bg-sky-50 dark:bg-gray-700 max-h-[40rem] mb-10">
-            <TableHeader className="!sticky top-0 bg-sky-100 dark:bg-black">
-                <TableRow>
-                    <TableHead>Session</TableHead>
-                    <TableHead>Duration</TableHead>
-                    <TableHead>Time range</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead></TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                    
-                {agenda && agenda.filter(item => !item.deleted).map((item) => (
-                    <TableRow key={item.id}>
-                        <TableCellCustom initialActive={item.new ?? false} initialValue={item.session} onSave={(value) => {
-                            setAgenda(prev => prev.map(i => i.id === item.id ? {...i, session: value} : i))
-                        }} />
-                        <TableCellCustom initialValue={item.duration} onSave={(value) => {
-                            setAgenda(prev => prev.map(i => i.id === item.id ? {...i, duration: value} : i))
-                        }} />
-                        <TableCellCustom initialValue={item.time_range} onSave={(value) => {
-                            setAgenda(prev => prev.map(i => i.id === item.id ? {...i, time_range: value} : i))
-                        }} />
-                        <TableCellCustom initialValue={item.description} onSave={(value) => {
-                            setAgenda(prev => prev.map(i => i.id === item.id ? {...i, description: value} : i))
-                        }} />
-                        <TableCell>
-                        
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <DeleteIcon className="cursor-pointer" onClick={() => {
-                                        setAgenda(prev => prev.map(i => i.id === item.id ? {...i, deleted: true} : i))
-                                    }} />
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    Delete this agenda item
-                                </TooltipContent>
-                            </Tooltip>
-                        </TableCell>
-                    </TableRow>
-                ))}
-                <TableRow>
-                    <TableCell colSpan={5} >
-                            <div className="w-full flex justify-center items-center" onClick={() => {
+                                </RowActions>
+                            ),
+                        },
+                    ]}
+                />
+            </section>
+
+            <section>
+                <h2 className="m-0 mb-3 text-lg font-semibold">Agenda</h2>
+                <DataTable
+                    rows={agenda.filter(item => !item.deleted)}
+                    numbered
+                    empty="No agenda items yet"
+                    action={
+                        <Button variant="outline" onClick={() => {
                             setAgenda(prev => [...prev, {
-                                    id: Math.random().toString(36).slice(2, 9),
-                                    session: "New session",
-                                    duration: "1h",
-                                    time_range: "10:00 - 11:00",
-                                    description: "Description of the session",
-                                    new: true,
-                                }])
-                            }}>
-                                <PlusIcon />
-                            </div>
-                    </TableCell>
-                </TableRow>
-            </TableBody>
-        </Table>
+                                id: Math.random().toString(36).slice(2, 9),
+                                session: "New session",
+                                duration: "1h",
+                                time_range: "10:00 - 11:00",
+                                description: "Description of the session",
+                                new: true,
+                            }])
+                        }}>
+                            <PlusIcon /> Add item
+                        </Button>
+                    }
+                    columns={[
+                        { key: 'session', header: 'Session', cell: item => <InlineEdit initialActive={item.new ?? false} initialValue={item.session} onSave={v => edit(item.id, { session: v })} /> },
+                        { key: 'time', header: 'Time', className: 'w-44', cell: item => <InlineEdit initialValue={item.time_range} onSave={v => edit(item.id, { time_range: v })} /> },
+                        { key: 'duration', header: 'Length', className: 'w-28', cell: item => <InlineEdit initialValue={item.duration} onSave={v => edit(item.id, { duration: v })} /> },
+                        { key: 'description', header: 'Description', cell: item => <InlineEdit initialValue={item.description} onSave={v => edit(item.id, { description: v })} /> },
+                        {
+                            key: 'actions',
+                            header: '',
+                            className: 'w-12',
+                            cell: item => (
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label="Delete agenda item" onClick={() => edit(item.id, { deleted: true })}>
+                                            <Trash2 />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Delete this agenda item</TooltipContent>
+                                </Tooltip>
+                            ),
+                        },
+                    ]}
+                />
+            </section>
         {(diffs.length > 0 || changed) && saveState !== 'saved' && 
-            <div className="fixed w-full bottom-0 left-0 p-4 fade-in flex flex-1 gap-2 justify-center">
+            <div className="fade-in fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-xl border bg-background p-2 shadow-lg">
                 {saveState === 'unsaved' ? 
                     <>
                     <Button onClick={() => {
@@ -489,7 +476,7 @@ export default function Editor({symposium, speakers}: {
                             setChanged(false);
                         }
                         if (agenda !== symposium.agenda) setAgenda(symposium.agenda ?? []);
-                    }}>Revert</Button>
+                    }} variant="outline">Revert</Button>
                     </>
                     :
                     <Spinner /> 

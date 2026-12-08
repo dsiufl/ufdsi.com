@@ -5,11 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EventForm } from '@/types/db';
+import { Row, Section } from '../../../components/Section';
 
 export default function FormSettingsPanel({
     form,
@@ -99,115 +98,53 @@ export default function FormSettingsPanel({
     }
 
     return (
-        <div className="max-w-2xl space-y-6">
-            <div className="flex items-center justify-between sticky top-0 z-10 bg-background py-3 border-b border-border -mx-1 px-1">
-                <div>
-                    {error && <p className="text-red-500 text-sm">{error}</p>}
-                    {saved && <p className="text-green-600 text-sm">Settings saved.</p>}
-                </div>
-                <Button
-                    className="bg-[#FF5722] hover:bg-[#F4511E] text-white"
-                    onClick={handleSave}
-                    disabled={saving || !isDirty}
-                >
-                    {saving ? 'Saving...' : 'Save Changes'}
+        <div className="max-w-4xl space-y-5">
+            <Section title="Registration">
+                <Row label="Accepting responses" hint={`Form is ${isOpen ? 'open' : form.status === 'draft' ? 'a draft' : 'closed'}`}>
+                    <Switch checked={isOpen} onCheckedChange={setIsOpen} />
+                </Row>
+                <Row label="Deadline">
+                    <Input type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} />
+                </Row>
+                <Row label="Capacity" hint="Blank means no limit">
+                    <Input type="number" value={capacity} onChange={e => setCapacity(e.target.value)} placeholder="Unlimited" />
+                </Row>
+                <Row label="Allowed email domains" hint="Comma separated, blank allows all">
+                    <Input value={allowedDomains} onChange={e => setAllowedDomains(e.target.value)} placeholder="ufl.edu" />
+                </Row>
+            </Section>
+
+            <Section title="Details">
+                <Row label="Title">
+                    <Input value={title} onChange={e => setTitle(e.target.value)} />
+                </Row>
+                <Row label="Description">
+                    <Textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} />
+                </Row>
+                <Row label="URL" hint={`/forms/${slug}`}>
+                    <Input value={slug} onChange={e => setSlug(e.target.value)} />
+                </Row>
+                <Row label="Event date">
+                    <Input type="date" value={eventDate} onChange={e => setEventDate(e.target.value)} />
+                </Row>
+            </Section>
+
+            <div className="flex items-center justify-end gap-3">
+                {error && <p className="m-0 text-sm text-destructive">{error}</p>}
+                {saved && <p className="m-0 text-sm text-emerald-600">Saved</p>}
+                <Button onClick={handleSave} disabled={saving || !isDirty}>
+                    {saving ? 'Saving…' : 'Save changes'}
                 </Button>
             </div>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Form Status</CardTitle>
-                    <CardDescription>Control whether new registrations are accepted</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <Label>Registration Status</Label>
-                            <p className="text-sm text-muted-foreground">
-                                Form is currently {isOpen ? 'open' : form.status === 'draft' ? 'draft' : 'closed'}
-                            </p>
-                        </div>
-                        <Switch checked={isOpen} onCheckedChange={setIsOpen} />
-                    </div>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Basic Information</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div>
-                        <Label>Form Title</Label>
-                        <Input value={title} onChange={e => setTitle(e.target.value)} className="mt-1.5" />
-                    </div>
-                    <div>
-                        <Label>Description</Label>
-                        <Textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} className="mt-1.5" />
-                    </div>
-                    <div>
-                        <Label>URL Slug</Label>
-                        <Input value={slug} onChange={e => setSlug(e.target.value)} className="mt-1.5" />
-                        <p className="mt-1.5 text-sm text-muted-foreground">
-                            {typeof window !== 'undefined' ? window.location.origin : ''}/forms/{slug}
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Event Details</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div>
-                        <Label>Event Date</Label>
-                        <Input type="date" value={eventDate} onChange={e => setEventDate(e.target.value)} className="mt-1.5" />
-                    </div>
-                    <div>
-                        <Label>Registration Deadline</Label>
-                        <Input type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} className="mt-1.5" />
-                    </div>
-                    <div>
-                        <Label>Capacity</Label>
-                        <Input type="number" value={capacity} onChange={e => setCapacity(e.target.value)} placeholder="Leave blank for unlimited" className="mt-1.5" />
-                    </div>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Access Control</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div>
-                        <Label>Allowed Email Domains</Label>
-                        <Input
-                            value={allowedDomains}
-                            onChange={e => setAllowedDomains(e.target.value)}
-                            placeholder="ufl.edu, example.com"
-                            className="mt-1.5"
-                        />
-                        <p className="mt-1.5 text-sm text-muted-foreground">
-                            Comma-separated list of allowed domains. Leave blank to allow all.
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-
-            <Card className="border-destructive">
-                <CardHeader>
-                    <CardTitle className="text-destructive">Danger Zone</CardTitle>
-                    <CardDescription>Irreversible actions</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Button variant="destructive" className="gap-2" onClick={handleDelete}>
-                        <Trash2 className="h-4 w-4" />
-                        Delete Form
+            <Section title="Delete form">
+                <Row label="Delete this form" hint="Removes the form and every response">
+                    <Button variant="outline" className="border-destructive/30 text-destructive hover:bg-destructive/5 hover:text-destructive" onClick={handleDelete}>
+                        <Trash2 />
+                        Delete form
                     </Button>
-                </CardContent>
-            </Card>
-
+                </Row>
+            </Section>
         </div>
     );
 }

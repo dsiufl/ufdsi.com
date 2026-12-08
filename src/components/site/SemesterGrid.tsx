@@ -51,13 +51,12 @@ export default function SemesterGrid({ semester }: { semester: Semester }) {
       </ol>
 
       <div className="site-sem__panel">
-        <p className="site-sem__tally">
-          {semester.total} / {semester.weeks.length}
-          <small>
-            {semester.total === 1 ? "workshop" : "workshops"} across {semester.weeks.length} weeks
-            {semester.isCurrent && semester.currentWeek ? `. This is week ${semester.currentWeek}.` : "."}
-          </small>
-        </p>
+        {semester.total > 0 && (
+          <p className="site-sem__tally">
+            {semester.total}
+            <small>{semester.total === 1 ? "workshop" : "workshops"} this semester</small>
+          </p>
+        )}
 
         {week ? (
           <div aria-live="polite">

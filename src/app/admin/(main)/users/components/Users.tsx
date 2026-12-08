@@ -2,16 +2,16 @@
 import Loading from "@/components/Loading/Loading";
 import Overlay from "@/components/Overlay/Overlay";
 import { Button } from "@/components/ui/button";
-import { DropdownMenuContent } from "@/components/ui/dropdown-menu";
-import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { createUserClient } from "@/lib/supabase/client";
 import { AdminInfo, Profile } from "@/types/db";
-import { DropdownMenu, DropdownMenuItem, DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
 import { User } from "@supabase/supabase-js";
-import { Edit, EllipsisIcon, PlusIcon } from "lucide-react";
+import { Edit, Mail, MoreVertical, Plus, Trash2 } from "lucide-react";
+import { PageHeader } from "../../components/PageHeader";
 import { useEffect, useState } from "react";
 import EditUser from "../../components/EditUser";
-import { supabase } from "@/lib/main";
+import { DataTable, Pill, RowActions } from "../../components/DataTable";
 
 
 function UserOverlay({user, token, onClose}: {user: Profile, token: string | undefined, onClose: () => void}) {
@@ -128,12 +128,10 @@ export default function Users({data}: {data: Profile[]}) {
     }, [])
     
     return (
-        <div className="flex w-full h-full flex-col items-center bg-gray-100 dark:bg-[#000000]/30 px-10">
-            <Button className="mt-2" onClick={() => setAddUserOverlay(true)}>
-                <PlusIcon />Add User
-            </Button>
+        <>
+            <PageHeader title="Users" />
             {addUserOverlay && <AddUserOverlay onClose={() => setAddUserOverlay(false)} token={token} />}
-            {overlay && 
+            {overlay &&
                 <UserOverlay token={token} user={overlay} onClose={(user?) => {
                     setOverlay(undefined);
                     if (user) {
@@ -142,62 +140,96 @@ export default function Users({data}: {data: Profile[]}) {
                     }
                 }} />
             }
-            {
-                deleteOverlay && 
+            {deleteOverlay &&
                 <DeleteOverlay user={deleteOverlay} token={token} onClose={async (user?: Profile) => {
                     if (user) {
-                        const filtered = newData.filter((u) => u.id !== user.id);
-                        setNewData(filtered);
+                        setNewData(newData.filter((u) => u.id !== user.id));
                     }
                     setDeleteOverlay(undefined);
                 }} />
             }
-            <Table className="w-full text-center bg-sky-50 dark:bg-gray-700 max-h-[40rem]">
-                <TableHeader className="!sticky top-0 bg-sky-100 dark:bg-black">
-                    <TableRow>
-                        <TableCell>First Name</TableCell>
-                        <TableCell>Last Name</TableCell>
-                        <TableCell>Email</TableCell>
-                        <TableCell>Role</TableCell>
-                        <TableCell></TableCell>
-                    </TableRow>
-                    {newData.map((user) => (
-                        <TableRow key={user.id}>
-                            <TableCell>{user.first_name}</TableCell>
-                            <TableCell>{user.last_name}</TableCell>
-                            <TableCell>{user.email}</TableCell>
-                            <TableCell>{user.role}</TableCell>
-                            <TableCell>
-                                <DropdownMenu modal={false}>
+            <DataTable
+                rows={newData}
+                columns={[
+                    {
+                        key: "name",
+                        header: "Name",
+                        sortValue: (u) => `${u.first_name} ${u.last_name}`.toLowerCase(),
+                        cell: (u) => (
+                            <div className="flex items-center gap-3">
+                                <Avatar className="h-9 w-9 border-0">
+                                    <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+                                        {`${u.first_name?.[0] ?? ""}${u.last_name?.[0] ?? ""}`.toUpperCase()}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <div className="min-w-0">
+                                    <div className="font-medium text-foreground">{u.first_name} {u.last_name}</div>
+                                    <div className="truncate text-[13px] text-muted-foreground">{u.email}</div>
+                                </div>
+                            </div>
+                        ),
+                    },
+                    { key: "role", header: "Role", sortValue: (u) => u.role ?? "", cell: (u) => u.role },
+                    {
+                        key: "status",
+                        header: "Status",
+                        sortValue: (u) => (u.account_setup === false ? 1 : 0),
+                        cell: (u) => (u.account_setup === false ? <Pill tone="amber">Invite pending</Pill> : <Pill tone="green">Active</Pill>),
+                    },
+                    {
+                        key: "actions",
+                        header: "",
+                        className: "w-12",
+                        cell: (user) => (
+                            <RowActions>
+                                <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <EllipsisIcon className="cursor-pointer"/>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="User actions">
+                                            <MoreVertical />
+                                        </Button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent>
-                                        <DropdownMenuItem className="">
-                                            <Button variant="ghost" className="w-full text-left dark:!text-white !text-black bg-transparent hover:!border-0 hover:!-translate-y-0" onClick={() => setOverlay(user)}>Edit user</Button>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onSelect={() => setTimeout(() => setOverlay(user), 0)}>
+                                            <Edit />
+                                            Edit
                                         </DropdownMenuItem>
-                                        <DropdownMenuItem className="">
-                                            <Button variant="ghost" className="w-full text-left dark:!text-white !text-black bg-transparent hover:!border-0 hover:!-translate-y-0" onClick={() => {
-                                                fetch('/api/users/email', {
-                                                    method: 'POST',
-                                                    body: JSON.stringify({access_token: token, user}),
-                                                })
-                                            }}>Send invite email</Button>
+                                        <DropdownMenuItem onClick={() => {
+                                            fetch('/api/users/email', {
+                                                method: 'POST',
+                                                body: JSON.stringify({ access_token: token, user }),
+                                            })
+                                        }}>
+                                            <Mail />
+                                            Send invite email
                                         </DropdownMenuItem>
-                                        {
-                                            user.id !== currentUser?.id &&
-                                            <DropdownMenuItem>
-                                                <Button variant="ghost" className="w-full dark:!text-white !text-black text-left bg-transparent hover:!border-0 hover:!-translate-y-0 hover:bg-red-500/30" onClick={() => setDeleteOverlay(user)}>Delete user</Button>
-                                            </DropdownMenuItem>
-                                        }
-                                        
+                                        {user.id !== currentUser?.id && (
+                                            <>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    className="text-destructive"
+                                                    onSelect={() => setTimeout(() => setDeleteOverlay(user), 0)}
+                                                >
+                                                    <Trash2 />
+                                                    Delete
+                                                </DropdownMenuItem>
+                                            </>
+                                        )}
                                     </DropdownMenuContent>
                                 </DropdownMenu>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableHeader>
-            </Table>
-        </div>
+                            </RowActions>
+                        ),
+                    },
+                ]}
+                searchText={(u) => `${u.first_name} ${u.last_name} ${u.email} ${u.role}`}
+                searchPlaceholder="Search people…"
+                empty="No users yet"
+                action={
+                    <Button onClick={() => setAddUserOverlay(true)}>
+                        <Plus />
+                        Add user
+                    </Button>
+                }
+            />
+        </>
     )
 }

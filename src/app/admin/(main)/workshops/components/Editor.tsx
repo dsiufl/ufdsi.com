@@ -1,19 +1,18 @@
 'use client';
 import { Workshop } from "@/types/db";
 import { useState } from "react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { EllipsisIcon, PlusIcon } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PageHeader } from "../../components/PageHeader";
+import { Edit, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Overlay from "@/components/Overlay/Overlay";
 import EditWorkshop from "./EditWorkshop";
 import { createUserClient } from "@/lib/supabase/client";
-import { Spinner } from "@/components/ui/spinner";
+import { DataTable, Pill, RowActions } from "../../components/DataTable";
 
 export default function Editor({workshops}: {workshops: Workshop[]}) {
     const [workshopList, setWorkshopList] = useState<Workshop[]>(workshops);
-    const [selectedWorkshop, setSelectedWorkshop] = useState<Workshop | null>(null);
     const [newWorkshop, setNewWorkshop] = useState<boolean>(false);
     const [editWorkshop, setEditWorkshop] = useState<Workshop | undefined>(undefined);
     const [deleteWorkshop, setDeleteWorkshop] = useState<Workshop | undefined>(undefined);
@@ -92,79 +91,118 @@ export default function Editor({workshops}: {workshops: Workshop[]}) {
             </>
         )
     }
-    const DeleteWorkshopOverlay = () => {
-        const [ loading, setLoading ] = useState(false);
-        return (
-            <Overlay close={() => setDeleteWorkshop(undefined)} title="Delete Workshop">
-                <div className="flex flex-col items-center gap-4">
-                    <p>Are you sure you want to delete the workshop {deleteWorkshop?.title}?</p>
-                    <div className="flex gap-4">
-                        <Button variant="destructive" onClick={async () => {
-                            setLoading(true);
-                            await supabase.from('workshops').delete().eq('id', deleteWorkshop?.id).then(res => {
-                                if (res.error) {
-                                    console.error("Error deleting workshop:", res.error);
-                                } else {
-                                    console.log("Workshop deleted:", deleteWorkshop);
-                                    setWorkshopList(workshopList.filter(w => w.id !== deleteWorkshop?.id));
-                                    setDeleteWorkshop(undefined);
-                                }
-                            });
-                            setLoading(false);
-                        }}>{loading ? <Spinner /> : "Delete"}</Button>
-                        <Button onClick={() => setDeleteWorkshop(undefined)}>Cancel</Button>
-                    </div>
-                </div>  
-            </Overlay>
-        )
-    }
+    const [deleting, setDeleting] = useState(false);
+    const confirmDelete = async () => {
+        if (!deleteWorkshop) return;
+        setDeleting(true);
+        const res = await supabase.from('workshops').delete().eq('id', deleteWorkshop.id);
+        if (res.error) {
+            console.error("Error deleting workshop:", res.error);
+        } else {
+            setWorkshopList(workshopList.filter(w => w.id !== deleteWorkshop.id));
+            setDeleteWorkshop(undefined);
+        }
+        setDeleting(false);
+    };
+
     return (
-        <div className="w-full flex flex-col items-center">
-            <Button onClick={() => {
-                setNewWorkshop(true)
-            }}><PlusIcon /> Add workshop</Button>
+        <>
+            <PageHeader title="Workshops" />
             {newWorkshop && <NewWorkshopOverlay />}
             {editWorkshop && <EditWorkshopOverlay />}
-            <Table className="w-full bg-sky-50 dark:bg-gray-700 max-h-[40rem]">
-                    <TableHeader className="!sticky top-0 bg-sky-100 dark:bg-black">
-                        <TableRow className="text-left max-w-fit">
-                            <TableCell className="w-fit">Title</TableCell>
-                            <TableCell>Speaker</TableCell>
-                            <TableCell>Time</TableCell>
-                            <TableCell>Location</TableCell>
-                            <TableCell></TableCell>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody className="text-left">
-                        {workshopList.filter(s => s).map(workshop => (
-                            <TableRow className="text-left" key={workshop.id}>
-                                <TableCell className="w-fit">{workshop.title}</TableCell>
-                                <TableCell>{workshop.speaker}</TableCell>
-                                <TableCell>{new Date(workshop.datetime).toLocaleString()}</TableCell>
-                                <TableCell>{workshop.location}</TableCell>
-                                <TableCell>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <EllipsisIcon className="cursor-pointer" />
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent>
-                                            <DropdownMenuItem onClick={() => {
-                                                setEditWorkshop(workshop)
-                                            }}>
-                                                Edit
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => {
-                                                setEditWorkshop(workshop)
-                                            }}>
-                                                Delete
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-        </div>
+            <DataTable
+                rows={workshopList.filter(Boolean)}
+                columns={[
+                    {
+                        key: "title",
+                        header: "Workshop",
+                        sortValue: (w) => w.title.toLowerCase(),
+                        cell: (w) => (
+                            <div className="min-w-0 max-w-md">
+                                <div className="font-medium text-foreground">{w.title}</div>
+                                {w.description && <div className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{w.description}</div>}
+                            </div>
+                        ),
+                    },
+                    { key: "speaker", header: "Speaker", sortValue: (w) => w.speaker, cell: (w) => w.speaker },
+                    {
+                        key: "when",
+                        header: "When",
+                        sortValue: (w) => new Date(w.datetime).getTime(),
+                        cell: (w) => {
+                            const d = new Date(w.datetime);
+                            return (
+                                <div className="whitespace-nowrap">
+                                    <div className="text-foreground">{d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</div>
+                                    <div className="text-[13px] text-muted-foreground">{d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</div>
+                                </div>
+                            );
+                        },
+                    },
+                    {
+                        key: "status",
+                        header: "Status",
+                        sortValue: (w) => (new Date(w.datetime) > new Date() ? 0 : 1),
+                        cell: (w) => (new Date(w.datetime) > new Date() ? <Pill tone="brand">Upcoming</Pill> : <Pill>Past</Pill>),
+                    },
+                    { key: "location", header: "Location", sortValue: (w) => w.location ?? "", cell: (w) => <span className="text-muted-foreground">{w.location}</span> },
+                    {
+                        key: "actions",
+                        header: "",
+                        className: "w-12",
+                        cell: (item) => (
+                <RowActions>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Workshop actions">
+                                <MoreVertical />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setTimeout(() => setEditWorkshop(item), 0)}>
+                                <Edit />
+                                Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                className="text-destructive"
+                                onSelect={() => setTimeout(() => setDeleteWorkshop(item), 0)}
+                            >
+                                <Trash2 />
+                                Delete
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </RowActions>
+                        ),
+                    },
+                ]}
+                searchText={(w) => `${w.title} ${w.speaker} ${w.location ?? ""}`}
+                searchPlaceholder="Search workshops…"
+                empty="No workshops yet"
+                action={
+                    <Button onClick={() => setNewWorkshop(true)}>
+                        <Plus />
+                        Add workshop
+                    </Button>
+                }
+            />
+
+            <Dialog open={!!deleteWorkshop} onOpenChange={(open) => !open && setDeleteWorkshop(undefined)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Delete workshop</DialogTitle>
+                        <DialogDescription>
+                            &ldquo;{deleteWorkshop?.title}&rdquo; will be removed from the site. This can&apos;t be undone.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeleteWorkshop(undefined)}>Cancel</Button>
+                        <Button variant="destructive" onClick={confirmDelete} disabled={deleting}>
+                            {deleting ? "Deleting…" : "Delete"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
     )
 }

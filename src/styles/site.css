@@ -129,12 +129,10 @@
 
 .site-label {
   margin: 0;
-  font-size: var(--fs-xsmall);
+  font-size: var(--fs-small);
   line-height: 1.4;
   font-weight: 600;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  color: var(--blue-ink);
+  color: var(--ink);
 }
 
 .site-lede,
@@ -493,10 +491,8 @@ a:hover > .site-arrow {
 }
 
 .site-step__title {
-  font-size: var(--fs-xsmall);
+  font-size: 1.125rem;
   font-weight: 600;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
   color: var(--ink);
   margin: 0;
 }
@@ -848,8 +844,6 @@ button.site-week[aria-pressed="true"] {
 .site-row__meta {
   font-size: var(--fs-xsmall);
   font-weight: 600;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
   color: var(--blue-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -1473,6 +1467,9 @@ a.site-row__inner:hover .site-h3 {
     grid-template-columns: 96px minmax(0, 1fr) auto;
     gap: 12px 32px;
   }
+  .site-row__inner--plain {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 
 .site-row__lead {
@@ -1482,7 +1479,8 @@ a.site-row__inner:hover .site-h3 {
   color: var(--ink-3);
 }
 
-a.site-row__inner--index:hover .site-row__action {
+a.site-row__inner--index:hover .site-row__action,
+a.site-row__inner--plain:hover .site-row__action {
   color: var(--signal-ink);
 }
 

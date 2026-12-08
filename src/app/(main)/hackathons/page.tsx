@@ -89,9 +89,8 @@ export default async function HackathonsPage({ searchParams }: { searchParams: P
     <main>
       <section className="site-intro" aria-labelledby="hackathons-title">
         <div className="site-wrap">
-          <p className="site-label">Hackathons</p>
           <h1 id="hackathons-title" className="site-h1" style={{ maxWidth: "15ch" }}>
-            Find your next hackathon.
+            Hackathons
           </h1>
           <p className="site-lede">
             College and company hackathons open to UF students, with dates, where to apply and the ones DSI goes to

@@ -1,14 +1,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, FileText, Bus, CalendarCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FileText, Bus, CalendarCheck, Plus } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { formTemplates } from '@/lib/form-templates';
 import { createUserClient } from '@/lib/supabase/client';
 import { useState, useEffect } from 'react';
 import { LucideIcon } from 'lucide-react';
 import { FormTemplateDB } from '@/types/db';
+import { PageHeader } from '../../components/PageHeader';
+import { card } from '../../components/Section';
 
 const iconMap: Record<string, LucideIcon> = {
     FileText,
@@ -99,66 +100,56 @@ export default function TemplatePicker() {
     }, {});
 
     return (
-        <div className="container pt-20">
-            <button
-                onClick={() => router.push('/admin/forms')}
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
-                style={{ background: 'none', padding: 0, fontWeight: 'normal' }}
-            >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to Forms
-            </button>
-            <h1 className="text-2xl font-semibold mb-1">Choose a Template</h1>
-            <p className="text-sm text-muted-foreground mb-8">
-                Start with a template or build from scratch
-            </p>
-            {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+        <div>
+            <PageHeader title="New form" />
+            {error && <p className="m-0 mb-4 text-sm text-destructive">{error}</p>}
 
             {loadingTemplates ? (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[1, 2, 3, 4].map(i => (
-                        <Card key={i} className="animate-pulse">
-                            <CardHeader>
-                                <div className="mb-3 h-12 w-12 rounded-lg bg-muted" />
-                                <div className="h-5 w-32 rounded bg-muted" />
-                                <div className="mt-2 h-4 w-48 rounded bg-muted" />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="h-4 w-24 rounded bg-muted" />
-                            </CardContent>
-                        </Card>
+                        <div key={i} className={card + ' h-48 animate-pulse p-6'}>
+                            <div className="size-11 rounded-xl bg-muted" />
+                            <div className="mt-5 h-5 w-32 rounded bg-muted" />
+                            <div className="mt-2 h-4 w-44 rounded bg-muted" />
+                        </div>
                     ))}
                 </div>
             ) : (
                 Object.entries(grouped).map(([category, categoryTemplates]) => (
                     <div key={category} className="mb-8">
                         {Object.keys(grouped).length > 1 && (
-                            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">
-                                {category}
-                            </h2>
+                            <h2 className="m-0 mb-3 text-sm font-medium capitalize text-muted-foreground">{category}</h2>
                         )}
-                        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             {categoryTemplates.map((template) => {
                                 const Icon = iconMap[template.icon] ?? FileText;
+                                const blank = template.fields.length === 0;
                                 return (
-                                    <Card
+                                    <button
                                         key={template.id}
-                                        className={`cursor-pointer transition-all hover:border-[#FF5722] hover:shadow-md ${creating ? 'pointer-events-none opacity-60' : ''}`}
+                                        type="button"
+                                        disabled={creating}
                                         onClick={() => handleSelect(template)}
+                                        className={cn(
+                                            card,
+                                            'group flex flex-col p-6 text-left transition-colors hover:border-primary/40 disabled:pointer-events-none disabled:opacity-60',
+                                            blank && 'border-dashed shadow-none'
+                                        )}
                                     >
-                                        <CardHeader>
-                                            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-[#FF5722]/10">
-                                                <Icon className="h-6 w-6 text-[#FF5722]" />
-                                            </div>
-                                            <CardTitle className="text-lg">{template.name}</CardTitle>
-                                            <CardDescription className="mt-2">{template.description}</CardDescription>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <p className="text-sm text-muted-foreground">
-                                                {template.fields.length} pre-configured field{template.fields.length !== 1 ? 's' : ''}
-                                            </p>
-                                        </CardContent>
-                                    </Card>
+                                        <div className={cn(
+                                            'flex size-11 items-center justify-center rounded-xl',
+                                            blank ? 'bg-muted text-foreground' : 'bg-secondary text-secondary-foreground'
+                                        )}>
+                                            {blank ? <Plus className="size-5" /> : <Icon className="size-5" />}
+                                        </div>
+                                        <div className="mt-5 text-base font-semibold text-foreground">{template.name}</div>
+                                        {template.description && (
+                                            <p className="m-0 mt-1.5 text-sm leading-relaxed text-muted-foreground">{template.description}</p>
+                                        )}
+                                        <div className="mt-auto pt-5 text-[13px] text-muted-foreground">
+                                            {blank ? 'Empty' : `${template.fields.length} fields`}
+                                        </div>
+                                    </button>
                                 );
                             })}
                         </div>

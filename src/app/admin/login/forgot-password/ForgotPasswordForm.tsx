@@ -18,7 +18,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { CheckCircle2 } from "lucide-react";
 
 const DSI_BLUE = "#0021A5";
-const DSI_NAVY = "#0a1628";
 
 type Inputs = { email: string };
 
@@ -52,13 +51,13 @@ export function ForgotPasswordForm() {
   if (done) {
     return (
       <div className="mx-auto w-full max-w-md">
-        <div className="mb-10">
+        <div className="mb-8">
           <Image
             src="/images/logo/hd-transparent-dsi-logo.png"
             alt="UF Data Science Initiative"
             width={140}
             height={56}
-            className="h-auto w-[140px] object-contain"
+            className="h-auto w-[96px] object-contain"
             priority
           />
         </div>
@@ -82,21 +81,20 @@ export function ForgotPasswordForm() {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <div className="mb-10">
+      <div className="mb-8">
         <Image
           src="/images/logo/hd-transparent-dsi-logo.png"
           alt="UF Data Science Initiative"
           width={140}
           height={56}
-          className="h-auto w-[140px] object-contain"
+          className="h-auto w-[96px] object-contain"
           priority
         />
       </div>
 
       <div className="space-y-2">
         <h1
-          className="mb-0 text-3xl font-bold tracking-tight sm:text-[2rem]"
-          style={{ color: DSI_NAVY }}
+          className="m-0 text-2xl font-semibold tracking-tight sm:text-2xl md:text-2xl"
         >
           Reset your password
         </h1>
@@ -152,7 +150,6 @@ export function ForgotPasswordForm() {
             type="submit"
             size="lg"
             className="h-11 w-full border-0 font-semibold text-white shadow-md hover:bg-[#001a8c]"
-            style={{ backgroundColor: DSI_BLUE }}
             disabled={submitted}
           >
             {submitted ? (
