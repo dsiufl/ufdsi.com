@@ -1,11 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
-  BookOpen,
   Calendar,
+  ExternalLink,
   FileText,
   GraduationCap,
   LayoutDashboard,
@@ -29,26 +30,43 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
+  SidebarRail,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { AdminTopBar } from "./AdminTopBar";
-import AuthFooter from "./AuthFooter";
-import SidebarLogo from "./SidebarLogo";
+import { Separator } from "@/components/ui/separator";
+import { AdminBreadcrumbs } from "./AdminBreadcrumbs";
+import { NavUser } from "./NavUser";
 
 export type AdminNavItem = {
   title: string;
   href: string;
 };
 
-function navItemIsActive(pathname: string, href: string) {
-  if (href === "/admin/dashboard") {
-    return pathname === href;
+type Group = { label?: string; items: AdminNavItem[] };
+
+const GROUPS: { label: string; match: string[] }[] = [
+  { label: "Content", match: ["news", "projects", "workshops", "symposium"] },
+  { label: "Events", match: ["forms", "templates"] },
+  { label: "Team", match: ["users"] },
+];
+
+function groupItems(items: AdminNavItem[]): Group[] {
+  const top: AdminNavItem[] = [];
+  const groups = GROUPS.map((g) => ({ label: g.label, items: [] as AdminNavItem[] }));
+  for (const item of items) {
+    const i = GROUPS.findIndex((g) => g.match.some((m) => item.href.includes(m)));
+    if (i === -1) top.push(item);
+    else groups[i].items.push(item);
   }
+  return [{ items: top }, ...groups].filter((g) => g.items.length);
+}
+
+function isActive(pathname: string, href: string) {
+  if (href === "/admin/dashboard") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function iconForHref(href: string): LucideIcon {
-  if (href.includes("dashboard")) return LayoutDashboard;
+function iconFor(href: string): LucideIcon {
   if (href.includes("forms")) return FileText;
   if (href.includes("users")) return Users;
   if (href.includes("symposium")) return GraduationCap;
@@ -59,6 +77,9 @@ function iconForHref(href: string): LucideIcon {
   return LayoutDashboard;
 }
 
+const itemClass =
+  "h-9 data-[active=true]:bg-background data-[active=true]:font-medium data-[active=true]:shadow-sm";
+
 export function AdminShell({
   navItems,
   children,
@@ -66,71 +87,44 @@ export function AdminShell({
 }: {
   navItems: AdminNavItem[];
   children: ReactNode;
-  user?: { firstName: string; lastName: string };
+  user?: { firstName: string; lastName: string; email?: string | null; role?: string | null };
 }) {
   const pathname = usePathname();
-
-  const dashboardItem = navItems.find((i) => i.href === "/admin/dashboard");
-  const restItems = navItems.filter((i) => i.href !== "/admin/dashboard");
+  const groups = groupItems(navItems);
 
   return (
     <SidebarProvider defaultOpen>
-      <Sidebar
-        collapsible="offcanvas"
-        className="border-r border-sidebar-border"
-      >
-        <SidebarHeader className="gap-1 border-b border-sidebar-border px-3 py-4">
-          <SidebarLogo />
-          <p className="px-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Admin · v1
-          </p>
+      <Sidebar variant="inset" collapsible="icon">
+        <SidebarHeader className="px-3 pb-2 pt-3">
+          <Link href="/admin/dashboard" aria-label="Dashboard" className="flex h-9 items-center">
+            <Image
+              src="/images/logo/hd-transparent-dsi-logo.png"
+              alt="DSI"
+              width={96}
+              height={32}
+              className="h-7 w-auto object-contain object-left group-data-[collapsible=icon]:hidden"
+            />
+          </Link>
         </SidebarHeader>
-        <SidebarContent className="gap-0 px-2 py-4">
-          {dashboardItem ? (
-            <SidebarGroup>
-              <SidebarGroupLabel className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                General
-              </SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-0.5">
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={navItemIsActive(
-                        pathname,
-                        dashboardItem.href,
-                      )}
-                      className="h-9 text-[13px]"
-                    >
-                      <Link href={dashboardItem.href}>
-                        <LayoutDashboard className="size-4 shrink-0 opacity-80" />
-                        <span>{dashboardItem.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ) : null}
 
-          {restItems.length > 0 ? (
-            <SidebarGroup className="mt-4">
-              <SidebarGroupLabel className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                DSI
-              </SidebarGroupLabel>
+        <SidebarContent>
+          {groups.map((group, gi) => (
+            <SidebarGroup key={group.label ?? gi}>
+              {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
               <SidebarGroupContent>
-                <SidebarMenu className="gap-0.5">
-                  {restItems.map((item) => {
-                    const Icon = iconForHref(item.href);
+                <SidebarMenu>
+                  {group.items.map((item) => {
+                    const Icon = iconFor(item.href);
                     return (
                       <SidebarMenuItem key={item.href}>
                         <SidebarMenuButton
                           asChild
-                          isActive={navItemIsActive(pathname, item.href)}
-                          className="h-9 text-[13px]"
+                          tooltip={item.title}
+                          isActive={isActive(pathname, item.href)}
+                          className={itemClass}
                         >
                           <Link href={item.href}>
-                            <Icon className="size-4 shrink-0 opacity-80" />
+                            <Icon />
                             <span>{item.title}</span>
                           </Link>
                         </SidebarMenuButton>
@@ -140,47 +134,46 @@ export function AdminShell({
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-          ) : null}
+          ))}
         </SidebarContent>
-        <SidebarFooter className="gap-3 border-t border-sidebar-border p-3">
-          <div className="flex flex-col gap-1 px-1">
-            <Link
-              href="/admin/settings"
-              className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            >
-              <Settings className="size-4 opacity-80" />
-              Settings
-            </Link>
-            <a
-              href="https://ufdsi.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            >
-              <BookOpen className="size-4 opacity-80" />
-              Documentation
-            </a>
-          </div>
-          <AuthFooter />
+
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                tooltip="Settings"
+                isActive={isActive(pathname, "/admin/settings")}
+                className={itemClass}
+              >
+                <Link href="/admin/settings">
+                  <Settings />
+                  <span>Settings</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="View site" className="h-9">
+                <a href="/" target="_blank" rel="noopener noreferrer">
+                  <ExternalLink />
+                  <span>View site</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+          {user && <NavUser {...user} />}
         </SidebarFooter>
+        <SidebarRail />
       </Sidebar>
-      <SidebarInset className="flex min-h-svh flex-col bg-muted/50">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-background px-4 md:px-6">
-          <SidebarTrigger className="-ml-1 md:hidden" />
-          <span className="flex-1 text-sm font-semibold tracking-tight md:hidden">
-            DSI Admin
-          </span>
-          <div className="ml-auto flex items-center justify-end md:flex-1">
-            {user ? (
-              <AdminTopBar
-                firstName={user.firstName}
-                lastName={user.lastName}
-              />
-            ) : null}
-          </div>
+
+      <SidebarInset className="min-w-0">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-2 h-4" />
+          <AdminBreadcrumbs />
         </header>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
-          {children}
+        <div className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
         </div>
       </SidebarInset>
     </SidebarProvider>

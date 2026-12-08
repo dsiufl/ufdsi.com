@@ -53,6 +53,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
           ? {
               firstName: data.first_name ?? "User",
               lastName: data.last_name ?? "",
+              email: data.email,
+              role: data.role,
             }
           : undefined
       }
