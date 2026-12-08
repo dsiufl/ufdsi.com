@@ -11,6 +11,7 @@ import { createUserClient } from "@/lib/supabase/client";
 import { Project } from "@/types/db";
 import EditProject from "./EditProject";
 import { AlertContext } from "@/app/AlertProvider";
+import { tableCard } from "../../components/styles";
 
 export default function Editor({projects}: {projects: Project[]}) {
     const [projectList, setprojectList] = useState<Project[]>(projects);
@@ -124,7 +125,7 @@ export default function Editor({projects}: {projects: Project[]}) {
             />
             {newProject && <NewProjectOverlay />}
             {editProject && <EditProjectOverlay />}
-            <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+            <div className={tableCard}>
                 <Table>
                     <TableHeader>
                         <TableRow>

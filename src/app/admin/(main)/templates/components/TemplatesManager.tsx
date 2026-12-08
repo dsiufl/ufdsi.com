@@ -23,6 +23,7 @@ import {
 import { FormTemplateDB } from '@/types/db';
 import { createUserClient } from '@/lib/supabase/client';
 import { PageHeader } from '../../components/PageHeader';
+import { tableCard } from '../../components/styles';
 
 function formatDate(dateString?: string | null) {
     if (!dateString) return '—';
@@ -105,7 +106,7 @@ export default function TemplatesManager({ templates: initial }: { templates: Fo
                     </Button>
                 </div>
             ) : (
-                <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+                <div className={tableCard}>
                     <Table>
                         <TableHeader>
                             <TableRow>

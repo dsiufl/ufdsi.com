@@ -27,9 +27,9 @@ import SubmissionsTable from './SubmissionsTable';
 import FormSettingsPanel from './FormSettingsPanel';
 
 const statusConfig: Record<FormStatus, { label: string; className: string }> = {
-    draft: { label: 'Draft', className: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' },
-    open: { label: 'Open', className: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
-    closed: { label: 'Closed', className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
+    draft: { label: 'Draft', className: 'bg-muted text-muted-foreground ring-border' },
+    open: { label: 'Open', className: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' },
+    closed: { label: 'Closed', className: 'bg-muted text-muted-foreground ring-border' },
 };
 
 export default function FormDetail({ form: initial }: { form: EventForm }) {
@@ -86,7 +86,7 @@ export default function FormDetail({ form: initial }: { form: EventForm }) {
                         <div>
                             <div className="flex items-center gap-3">
                                 <h1 className="m-0 text-2xl font-semibold tracking-tight sm:text-3xl md:text-3xl">{form.title}</h1>
-                                <Badge variant="secondary" className={statusConfig[form.status].className}>
+                                <Badge variant="outline" className={`rounded-full border-0 font-medium ring-1 ring-inset ${statusConfig[form.status].className}`}>
                                     {statusConfig[form.status].label}
                                 </Badge>
                             </div>

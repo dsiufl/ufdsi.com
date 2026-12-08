@@ -23,11 +23,12 @@ import {
 import { EventForm, FormStatus } from '@/types/db';
 import { createUserClient } from '@/lib/supabase/client';
 import { PageHeader } from '../../components/PageHeader';
+import { tableCard } from '../../components/styles';
 
 const statusConfig: Record<FormStatus, { label: string; className: string }> = {
-    draft: { label: 'Draft', className: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' },
-    open: { label: 'Open', className: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
-    closed: { label: 'Closed', className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' },
+    draft: { label: 'Draft', className: 'bg-muted text-muted-foreground ring-border' },
+    open: { label: 'Open', className: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' },
+    closed: { label: 'Closed', className: 'bg-muted text-muted-foreground ring-border' },
 };
 
 type Counts = Record<string, { total: number; confirmed: number; waitlist: number }>;
@@ -89,7 +90,7 @@ export default function FormsManager({ forms: initial, counts }: { forms: EventF
                     </Button>
                 </div>
             ) : (
-                <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+                <div className={tableCard}>
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -119,8 +120,8 @@ export default function FormsManager({ forms: initial, counts }: { forms: EventF
                                         </TableCell>
                                         <TableCell>
                                             <Badge
-                                                variant="secondary"
-                                                className={statusConfig[form.status].className}
+                                                variant="outline"
+                                                className={`rounded-full border-0 font-medium ring-1 ring-inset ${statusConfig[form.status].className}`}
                                             >
                                                 {statusConfig[form.status].label}
                                             </Badge>

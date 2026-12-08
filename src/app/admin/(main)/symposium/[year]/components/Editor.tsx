@@ -20,6 +20,7 @@ import { Alert } from "@/components/ui/alert";
 import { AlertContext } from "@/app/AlertProvider";
 import TableCellCustom from "./TableCellCustom";
 import { PageHeader } from "../../../components/PageHeader";
+import { tableCard } from "../../../components/styles";
 
 
 const KeynoteSpeaker = ({ speaker, onClick }: { speaker: Speaker; onClick?: () => void }) => (
@@ -213,7 +214,7 @@ export default function Editor({symposium, speakers}: {
         </div>
         {
             [...diffs, ...newSpeakers].length > 0 && 
-                <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+                <div className={tableCard}>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -276,7 +277,7 @@ export default function Editor({symposium, speakers}: {
                 </div>
         }
         <h2 className="m-0 mb-3 mt-8 text-lg font-semibold">Agenda</h2>
-        <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+        <div className={tableCard}>
         <Table>
             <TableHeader>
                 <TableRow>

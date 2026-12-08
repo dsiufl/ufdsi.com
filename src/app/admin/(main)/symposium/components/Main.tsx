@@ -16,6 +16,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { PageHeader } from "../../components/PageHeader";
+import { tableCard } from "../../components/styles";
 
 export default function Main({ symposiums, token }: { symposiums: Symposium[]; token: string | null }) {
     const router = useRouter();
@@ -53,7 +54,7 @@ export default function Main({ symposiums, token }: { symposiums: Symposium[]; t
                     </Button>
                 }
             />
-            <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+            <div className={tableCard}>
                 <Table>
                     <TableHeader>
                         <TableRow>

@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import NewsOptions from "./components/NewsOptions";
 import { PageHeader } from "../components/PageHeader";
+import { tableCard } from "../components/styles";
 
 export default async function page() {
     const cookieStore = await cookies();
@@ -30,7 +31,7 @@ export default async function page() {
                     </Button>
                 }
             />
-            <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+            <div className={tableCard}>
                 <Table>
                     <TableHeader>
                         <TableRow>

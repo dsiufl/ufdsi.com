@@ -13,6 +13,7 @@ import { Edit, Mail, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader";
 import { useEffect, useState } from "react";
 import EditUser from "../../components/EditUser";
+import { tableCard } from "../../components/styles";
 
 
 function UserOverlay({user, token, onClose}: {user: Profile, token: string | undefined, onClose: () => void}) {
@@ -157,7 +158,7 @@ export default function Users({data}: {data: Profile[]}) {
                     setDeleteOverlay(undefined);
                 }} />
             }
-            <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+            <div className={tableCard}>
                 <Table>
                     <TableHeader>
                         <TableRow>

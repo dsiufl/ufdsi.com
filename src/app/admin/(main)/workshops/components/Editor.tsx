@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import Overlay from "@/components/Overlay/Overlay";
 import EditWorkshop from "./EditWorkshop";
 import { createUserClient } from "@/lib/supabase/client";
+import { tableCard } from "../../components/styles";
 
 export default function Editor({workshops}: {workshops: Workshop[]}) {
     const [workshopList, setWorkshopList] = useState<Workshop[]>(workshops);
@@ -118,7 +119,7 @@ export default function Editor({workshops}: {workshops: Workshop[]}) {
             />
             {newWorkshop && <NewWorkshopOverlay />}
             {editWorkshop && <EditWorkshopOverlay />}
-            <div className="overflow-hidden rounded-xl border bg-card [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+            <div className={tableCard}>
                 <Table>
                     <TableHeader>
                         <TableRow>
