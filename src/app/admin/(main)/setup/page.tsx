@@ -1,11 +1,10 @@
-import { Button } from "@/components/ui/button";
 import Setup from "./components/Setup";
-import { createCacheKey } from "next/dist/client/components/segment-cache/cache-key";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as cc } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect, unauthorized } from "next/navigation";
 import { Profile } from "@/types/db";
+import { card } from "../components/Section";
 
 export default async function Page() {
     const cookieStore = await cookies();
@@ -30,18 +29,15 @@ export default async function Page() {
     profile.email = user.email;
 
     if (profile.account_setup) {
-        console.log("account alr set up")
         redirect('/admin/dashboard');
     }
     return (
-        <div className="fixed top-0 left-0 flex items-center justify-center w-screen h-screen">
-
-        
-        <div className="flex flex-col items-center justify-center dark:bg-[#000000]/30 shadow-xl p-8 rounded-xl">
-                <h2 className="mb-4">Setup Admin Account</h2>
-                <p className="mb-8 text-center max-w-md">Welcome to Data Science and Informatics. Please create one to access the admin dashboard.</p>
-                <Setup data={profile} token={token} />    
+        <div className="flex min-h-[70vh] items-center justify-center">
+            <div className={card + " w-full max-w-md p-8"}>
+                <h1 className="m-0 text-2xl font-semibold tracking-tight md:text-2xl">Set up your account</h1>
+                <p className="m-0 mb-6 mt-1.5 text-sm text-muted-foreground">Add your name and headshot for the team page.</p>
+                <Setup data={profile} token={token} />
+            </div>
         </div>
-        </div>
-    )    
+    )
 }
