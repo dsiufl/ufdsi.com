@@ -41,13 +41,12 @@ export default async function ProjectsPage() {
     <main>
       <section className="site-intro" aria-labelledby="projects-title">
         <div className="site-wrap">
-          <p className="site-label">Projects</p>
           <h1
             id="projects-title"
             className="site-h1"
             style={{ maxWidth: "16ch" }}
           >
-            Build something real.
+            Projects
           </h1>
           <p className="site-lede">
             Student-driven research and engineering projects in data science and
@@ -69,17 +68,14 @@ export default async function ProjectsPage() {
           <Reveal>
             {projects.length > 0 ? (
               <ul className="site-rows">
-                {projects.map((project, i) => (
+                {projects.map((project) => (
                   <li key={project.id} className="site-row">
                     <a
                       href={project.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="site-row__inner site-row__inner--index"
+                      className="site-row__inner site-row__inner--plain"
                     >
-                      <span className="site-row__meta">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
                       <span>
                         <h3 className="site-h3">{project.title}</h3>
                         <p>{project.description?.trim()}</p>
