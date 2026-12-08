@@ -27,9 +27,8 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
     <main>
       <section className="site-intro" aria-labelledby="news-title">
         <div className="site-wrap">
-          <p className="site-label">News</p>
           <h1 id="news-title" className="site-h1" style={{ maxWidth: "16ch" }}>
-            What DSI members are up to.
+            News
           </h1>
           <p className="site-lede">
             Awards, hackathon wins, guest talks and events. The newsletter sends the highlights to your inbox.

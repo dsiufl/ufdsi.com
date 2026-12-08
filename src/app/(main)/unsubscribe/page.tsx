@@ -12,9 +12,8 @@ export default function UnsubscribePage() {
     <main>
       <section className="site-intro" aria-labelledby="unsub-title">
         <div className="site-wrap site-hero__copy" style={{ maxWidth: "calc(760px + var(--pad) * 2)" }}>
-          <p className="site-label">Newsletter</p>
           <h1 id="unsub-title" className="site-h1">
-            Unsubscribe.
+            Unsubscribe from the newsletter
           </h1>
           <p className="site-lede">
             Sorry to see you go. Any of these three ways works, and you never need to give a reason.

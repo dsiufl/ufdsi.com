@@ -39,9 +39,8 @@ export default async function AgendaPage({ params }: Params) {
           <Link href={symposiumHref(year)} className="site-crumb site-noprint">
             <span aria-hidden="true">←</span> Symposium {year}
           </Link>
-          <p className="site-label">Schedule</p>
           <h1 id="agenda-title" className="site-h1">
-            {year} agenda.
+            Symposium {year} agenda
           </h1>
           <p className="site-lede">
             {date ? formatDay(date) : `Spring ${year}`}

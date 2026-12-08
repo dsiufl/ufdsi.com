@@ -20,9 +20,8 @@ export default function ContactPage() {
       <section className="site-intro" aria-labelledby="contact-title">
         <div className="site-wrap site-split">
           <div className="site-hero__copy">
-            <p className="site-label">Contact</p>
             <h1 id="contact-title" className="site-h1">
-              Get in touch.
+              Contact
             </h1>
             <p className="site-lede">
               Questions about data science, our events or getting involved? Email is best for anything

@@ -93,7 +93,6 @@ export default async function SymposiumPage({ params }: Params) {
       <section className="site-symp-hero" aria-labelledby="symp-title">
         <div className="site-wrap site-symp-hero__grid">
           <div className="site-symp-hero__copy">
-            <p className="site-label">UF DSI Research Symposium</p>
             <h1 id="symp-title" className="site-symp-title">
               Symposium <span>{year}</span>
             </h1>

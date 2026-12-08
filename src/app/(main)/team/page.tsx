@@ -90,9 +90,8 @@ const TeamPage = async () => {
       <section className="site-hero" aria-labelledby="team-title">
         <div className="site-wrap site-hero__grid site-hero__grid--center">
           <div className="site-hero__copy">
-            <p className="site-label">The team</p>
             <h1 id="team-title" className="site-h1" style={{ maxWidth: "16ch" }}>
-              Run by students, for students.
+              Team
             </h1>
             <p className="site-lede">
               {board.length > 0
