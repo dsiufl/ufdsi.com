@@ -2,10 +2,8 @@
 import Loading from "@/components/Loading/Loading";
 import Overlay from "@/components/Overlay/Overlay";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { createUserClient } from "@/lib/supabase/client";
 import { AdminInfo, Profile } from "@/types/db";
 import { User } from "@supabase/supabase-js";
@@ -13,7 +11,7 @@ import { Edit, Mail, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader";
 import { useEffect, useState } from "react";
 import EditUser from "../../components/EditUser";
-import { tableCard } from "../../components/styles";
+import { DataTable, Pill, RowActions } from "../../components/DataTable";
 
 
 function UserOverlay({user, token, onClose}: {user: Profile, token: string | undefined, onClose: () => void}) {
@@ -131,15 +129,7 @@ export default function Users({data}: {data: Profile[]}) {
     
     return (
         <>
-            <PageHeader
-                title="Users"
-                actions={
-                    <Button onClick={() => setAddUserOverlay(true)}>
-                        <Plus />
-                        Add user
-                    </Button>
-                }
-            />
+            <PageHeader title="Users" />
             {addUserOverlay && <AddUserOverlay onClose={() => setAddUserOverlay(false)} token={token} />}
             {overlay &&
                 <UserOverlay token={token} user={overlay} onClose={(user?) => {
@@ -158,80 +148,88 @@ export default function Users({data}: {data: Profile[]}) {
                     setDeleteOverlay(undefined);
                 }} />
             }
-            <div className={tableCard}>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Role</TableHead>
-                            <TableHead className="w-12" />
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {newData.map((user) => (
-                            <TableRow key={user.id}>
-                                <TableCell>
-                                    <div className="flex items-center gap-3">
-                                        <Avatar className="h-8 w-8">
-                                            <AvatarFallback className="bg-muted text-xs text-muted-foreground">
-                                                {`${user.first_name?.[0] ?? ""}${user.last_name?.[0] ?? ""}`.toUpperCase()}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div className="min-w-0">
-                                            <div className="font-medium">
-                                                {user.first_name} {user.last_name}
-                                                {user.account_setup === false && (
-                                                    <Badge variant="outline" className="ml-2 font-normal text-muted-foreground">
-                                                        Invite pending
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                            <div className="truncate text-sm text-muted-foreground">{user.email}</div>
-                                        </div>
-                                    </div>
-                                </TableCell>
-                                <TableCell className="text-muted-foreground">{user.role}</TableCell>
-                                <TableCell>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="User actions">
-                                                <MoreVertical />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuItem onSelect={() => setTimeout(() => setOverlay(user), 0)}>
-                                                <Edit />
-                                                Edit
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => {
-                                                fetch('/api/users/email', {
-                                                    method: 'POST',
-                                                    body: JSON.stringify({ access_token: token, user }),
-                                                })
-                                            }}>
-                                                <Mail />
-                                                Send invite email
-                                            </DropdownMenuItem>
-                                            {user.id !== currentUser?.id && (
-                                                <>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        className="text-destructive"
-                                                        onSelect={() => setTimeout(() => setDeleteOverlay(user), 0)}
-                                                    >
-                                                        <Trash2 />
-                                                        Delete
-                                                    </DropdownMenuItem>
-                                                </>
-                                            )}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
+            <DataTable
+                rows={newData}
+                columns={[
+                    {
+                        key: "name",
+                        header: "Name",
+                        sortValue: (u) => `${u.first_name} ${u.last_name}`.toLowerCase(),
+                        cell: (u) => (
+                            <div className="flex items-center gap-3">
+                                <Avatar className="h-9 w-9 border-0">
+                                    <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+                                        {`${u.first_name?.[0] ?? ""}${u.last_name?.[0] ?? ""}`.toUpperCase()}
+                                    </AvatarFallback>
+                                </Avatar>
+                                <div className="min-w-0">
+                                    <div className="font-medium text-foreground">{u.first_name} {u.last_name}</div>
+                                    <div className="truncate text-[13px] text-muted-foreground">{u.email}</div>
+                                </div>
+                            </div>
+                        ),
+                    },
+                    { key: "role", header: "Role", sortValue: (u) => u.role ?? "", cell: (u) => u.role },
+                    {
+                        key: "status",
+                        header: "Status",
+                        sortValue: (u) => (u.account_setup === false ? 1 : 0),
+                        cell: (u) => (u.account_setup === false ? <Pill tone="amber">Invite pending</Pill> : <Pill tone="green">Active</Pill>),
+                    },
+                    {
+                        key: "actions",
+                        header: "",
+                        className: "w-12",
+                        cell: (user) => (
+                            <RowActions>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="User actions">
+                                            <MoreVertical />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onSelect={() => setTimeout(() => setOverlay(user), 0)}>
+                                            <Edit />
+                                            Edit
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => {
+                                            fetch('/api/users/email', {
+                                                method: 'POST',
+                                                body: JSON.stringify({ access_token: token, user }),
+                                            })
+                                        }}>
+                                            <Mail />
+                                            Send invite email
+                                        </DropdownMenuItem>
+                                        {user.id !== currentUser?.id && (
+                                            <>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    className="text-destructive"
+                                                    onSelect={() => setTimeout(() => setDeleteOverlay(user), 0)}
+                                                >
+                                                    <Trash2 />
+                                                    Delete
+                                                </DropdownMenuItem>
+                                            </>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </RowActions>
+                        ),
+                    },
+                ]}
+                searchText={(u) => `${u.first_name} ${u.last_name} ${u.email} ${u.role}`}
+                searchPlaceholder="Search people…"
+                empty="No users yet"
+                action={
+                    <Button onClick={() => setAddUserOverlay(true)}>
+                        <Plus />
+                        Add user
+                    </Button>
+                }
+            />
         </>
     )
 }

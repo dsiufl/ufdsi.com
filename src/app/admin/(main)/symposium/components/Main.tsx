@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
     Dialog,
     DialogContent,
@@ -16,7 +15,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { PageHeader } from "../../components/PageHeader";
-import { tableCard } from "../../components/styles";
+import { DataTable, Pill } from "../../components/DataTable";
 
 export default function Main({ symposiums, token }: { symposiums: Symposium[]; token: string | null }) {
     const router = useRouter();
@@ -45,52 +44,36 @@ export default function Main({ symposiums, token }: { symposiums: Symposium[]; t
 
     return (
         <>
-            <PageHeader
-                title="Symposium"
-                actions={
+            <PageHeader title="Symposium" />
+            <DataTable
+                rows={sorted}
+                columns={[
+                    { key: "year", header: "Year", sortValue: (s) => s.year, cell: (s) => <span className="font-medium text-foreground">Symposium {s.year}</span> },
+                    {
+                        key: "date",
+                        header: "Date",
+                        sortValue: (s) => (s.date ? new Date(s.date).getTime() : 0),
+                        cell: (s) =>
+                            s.date
+                                ? new Date(s.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
+                                : <span className="text-muted-foreground">Not set</span>,
+                    },
+                    {
+                        key: "status",
+                        header: "Status",
+                        cell: (s) => (s.date && new Date(s.date) > new Date() ? <Pill tone="violet">Upcoming</Pill> : <Pill>Past</Pill>),
+                    },
+                    { key: "go", header: "", className: "w-10", cell: () => <ChevronRight className="size-4 text-muted-foreground" /> },
+                ]}
+                rowHref={(s) => `/admin/symposium/${s.id}`}
+                empty="No symposiums yet"
+                action={
                     <Button onClick={() => setOpen(true)}>
                         <Plus />
                         New symposium
                     </Button>
                 }
             />
-            <div className={tableCard}>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Year</TableHead>
-                            <TableHead>Date</TableHead>
-                            <TableHead className="w-12" />
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {sorted.length === 0 && (
-                            <TableRow>
-                                <TableCell colSpan={3} className="py-12 text-center text-muted-foreground">
-                                    No symposiums yet
-                                </TableCell>
-                            </TableRow>
-                        )}
-                        {sorted.map((s) => (
-                            <TableRow
-                                key={s.id}
-                                className="cursor-pointer"
-                                onClick={() => router.push(`/admin/symposium/${s.id}`)}
-                            >
-                                <TableCell className="font-medium">{s.year}</TableCell>
-                                <TableCell className="text-muted-foreground">
-                                    {s.date
-                                        ? new Date(s.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
-                                        : "Not set"}
-                                </TableCell>
-                                <TableCell>
-                                    <ChevronRight className="size-4 text-muted-foreground" />
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
 
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-sm">

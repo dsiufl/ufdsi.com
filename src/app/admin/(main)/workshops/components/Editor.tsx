@@ -4,13 +4,12 @@ import { useState } from "react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "../../components/PageHeader";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Edit, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Overlay from "@/components/Overlay/Overlay";
 import EditWorkshop from "./EditWorkshop";
 import { createUserClient } from "@/lib/supabase/client";
-import { tableCard } from "../../components/styles";
+import { DataTable, Pill, RowActions } from "../../components/DataTable";
 
 export default function Editor({workshops}: {workshops: Workshop[]}) {
     const [workshopList, setWorkshopList] = useState<Workshop[]>(workshops);
@@ -108,71 +107,85 @@ export default function Editor({workshops}: {workshops: Workshop[]}) {
 
     return (
         <>
-            <PageHeader
-                title="Workshops"
-                actions={
+            <PageHeader title="Workshops" />
+            {newWorkshop && <NewWorkshopOverlay />}
+            {editWorkshop && <EditWorkshopOverlay />}
+            <DataTable
+                rows={workshopList.filter(Boolean)}
+                columns={[
+                    {
+                        key: "title",
+                        header: "Workshop",
+                        sortValue: (w) => w.title.toLowerCase(),
+                        cell: (w) => (
+                            <div className="min-w-0 max-w-md">
+                                <div className="font-medium text-foreground">{w.title}</div>
+                                {w.description && <div className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{w.description}</div>}
+                            </div>
+                        ),
+                    },
+                    { key: "speaker", header: "Speaker", sortValue: (w) => w.speaker, cell: (w) => w.speaker },
+                    {
+                        key: "when",
+                        header: "When",
+                        sortValue: (w) => new Date(w.datetime).getTime(),
+                        cell: (w) => {
+                            const d = new Date(w.datetime);
+                            return (
+                                <div className="whitespace-nowrap">
+                                    <div className="text-foreground">{d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</div>
+                                    <div className="text-[13px] text-muted-foreground">{d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</div>
+                                </div>
+                            );
+                        },
+                    },
+                    {
+                        key: "status",
+                        header: "Status",
+                        sortValue: (w) => (new Date(w.datetime) > new Date() ? 0 : 1),
+                        cell: (w) => (new Date(w.datetime) > new Date() ? <Pill tone="violet">Upcoming</Pill> : <Pill>Past</Pill>),
+                    },
+                    { key: "location", header: "Location", sortValue: (w) => w.location ?? "", cell: (w) => <span className="text-muted-foreground">{w.location}</span> },
+                    {
+                        key: "actions",
+                        header: "",
+                        className: "w-12",
+                        cell: (item) => (
+                <RowActions>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Workshop actions">
+                                <MoreVertical />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setTimeout(() => setEditWorkshop(item), 0)}>
+                                <Edit />
+                                Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                className="text-destructive"
+                                onSelect={() => setTimeout(() => setDeleteWorkshop(item), 0)}
+                            >
+                                <Trash2 />
+                                Delete
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </RowActions>
+                        ),
+                    },
+                ]}
+                searchText={(w) => `${w.title} ${w.speaker} ${w.location ?? ""}`}
+                searchPlaceholder="Search workshops…"
+                empty="No workshops yet"
+                action={
                     <Button onClick={() => setNewWorkshop(true)}>
                         <Plus />
                         Add workshop
                     </Button>
                 }
             />
-            {newWorkshop && <NewWorkshopOverlay />}
-            {editWorkshop && <EditWorkshopOverlay />}
-            <div className={tableCard}>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Title</TableHead>
-                            <TableHead>Speaker</TableHead>
-                            <TableHead>When</TableHead>
-                            <TableHead>Location</TableHead>
-                            <TableHead className="w-12" />
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {workshopList.filter(Boolean).length === 0 && (
-                            <TableRow>
-                                <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">
-                                    No workshops yet
-                                </TableCell>
-                            </TableRow>
-                        )}
-                        {workshopList.filter(Boolean).map(item => (
-                            <TableRow key={item.id}>
-                                <TableCell className="font-medium">{item.title}</TableCell>
-                                <TableCell className="text-muted-foreground">{item.speaker}</TableCell>
-                                <TableCell className="whitespace-nowrap text-muted-foreground">
-                                    {new Date(item.datetime).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                                </TableCell>
-                                <TableCell className="text-muted-foreground">{item.location}</TableCell>
-                                <TableCell>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Workshop actions">
-                                                <MoreVertical />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <DropdownMenuItem onSelect={() => setTimeout(() => setEditWorkshop(item), 0)}>
-                                                <Edit />
-                                                Edit
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem
-                                                className="text-destructive"
-                                                onSelect={() => setTimeout(() => setDeleteWorkshop(item), 0)}
-                                            >
-                                                <Trash2 />
-                                                Delete
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </div>
 
             <Dialog open={!!deleteWorkshop} onOpenChange={(open) => !open && setDeleteWorkshop(undefined)}>
                 <DialogContent>

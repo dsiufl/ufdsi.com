@@ -1,14 +1,8 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { Article } from "@/types/db";
 import { cookies } from "next/headers";
-import Link from "next/link";
-import { Plus } from "lucide-react";
-import NewsOptions from "./components/NewsOptions";
+import NewsTable from "./components/NewsTable";
 import { PageHeader } from "../components/PageHeader";
-import { tableCard } from "../components/styles";
 
 export default async function page() {
     const cookieStore = await cookies();
@@ -20,67 +14,8 @@ export default async function page() {
 
     return (
         <>
-            <PageHeader
-                title="News"
-                actions={
-                    <Button asChild>
-                        <Link href="/admin/news/article/new">
-                            <Plus />
-                            New article
-                        </Link>
-                    </Button>
-                }
-            />
-            <div className={tableCard}>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Title</TableHead>
-                            <TableHead>Category</TableHead>
-                            <TableHead>Published</TableHead>
-                            <TableHead className="w-12" />
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {(news ?? []).length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={4} className="py-12 text-center text-muted-foreground">
-                                    No articles yet
-                                </TableCell>
-                            </TableRow>
-                        ) : (
-                            news!.map((item) => (
-                                <TableRow key={item.id}>
-                                    <TableCell>
-                                        <Link
-                                            href={`/admin/news/article/${item.id}`}
-                                            className="font-medium hover:underline"
-                                        >
-                                            {item.title}
-                                        </Link>
-                                        {item.featured && (
-                                            <Badge variant="secondary" className="ml-2 font-normal">
-                                                Featured
-                                            </Badge>
-                                        )}
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground">{item.category}</TableCell>
-                                    <TableCell className="text-muted-foreground">
-                                        {new Date(item.created_at).toLocaleDateString("en-US", {
-                                            month: "short",
-                                            day: "numeric",
-                                            year: "numeric",
-                                        })}
-                                    </TableCell>
-                                    <TableCell>
-                                        <NewsOptions article={item} />
-                                    </TableCell>
-                                </TableRow>
-                            ))
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+            <PageHeader title="News" />
+            <NewsTable news={news ?? []} />
         </>
     );
 }

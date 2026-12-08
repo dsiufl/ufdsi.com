@@ -2,10 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, MoreVertical, Copy, Edit, Trash2, FileText, Layers } from 'lucide-react';
+import { Plus, MoreVertical, Copy, Edit, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -23,7 +21,7 @@ import {
 import { FormTemplateDB } from '@/types/db';
 import { createUserClient } from '@/lib/supabase/client';
 import { PageHeader } from '../../components/PageHeader';
-import { tableCard } from '../../components/styles';
+import { DataTable, Pill, RowActions, type Column } from '../../components/DataTable';
 
 function formatDate(dateString?: string | null) {
     if (!dateString) return '—';
@@ -84,103 +82,79 @@ export default function TemplatesManager({ templates: initial }: { templates: Fo
         }
     }
 
+    const columns: Column<FormTemplateDB>[] = [
+        {
+            key: 'name',
+            header: 'Name',
+            sortValue: t => t.name.toLowerCase(),
+            cell: t => (
+                <div className="min-w-0">
+                    <div className="flex items-center gap-2 font-medium text-foreground">
+                        {t.name}
+                        {t.is_default && <Pill tone="blue">Default</Pill>}
+                    </div>
+                    {t.description && (
+                        <div className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{t.description}</div>
+                    )}
+                </div>
+            ),
+        },
+        { key: 'category', header: 'Category', sortValue: t => t.category, cell: t => <span className="capitalize">{t.category}</span> },
+        { key: 'fields', header: 'Fields', align: 'right', sortValue: t => t.fields.length, cell: t => <span className="tabular-nums">{t.fields.length}</span> },
+        { key: 'created', header: 'Created', sortValue: t => t.created_at ?? '', cell: t => <span className="text-muted-foreground">{formatDate(t.created_at)}</span> },
+        {
+            key: 'actions',
+            header: '',
+            className: 'w-12',
+            cell: template => (
+                <RowActions>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Template actions">
+                                <MoreVertical />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => router.push(`/admin/templates/${template.id}`)}>
+                                <Edit />
+                                Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDuplicate(template)}>
+                                <Copy />
+                                Duplicate
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                className="text-destructive"
+                                disabled={template.is_default}
+                                onSelect={() => setTimeout(() => setDeleteTarget(template), 0)}
+                            >
+                                <Trash2 />
+                                Delete
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </RowActions>
+            ),
+        },
+    ];
+
     return (
         <div>
-            <PageHeader
-                title="Templates"
-                actions={
+            <PageHeader title="Templates" />
+            <DataTable
+                rows={templates}
+                columns={columns}
+                searchText={t => `${t.name} ${t.description ?? ''} ${t.category}`}
+                searchPlaceholder="Search templates…"
+                rowHref={t => `/admin/templates/${t.id}`}
+                empty="No templates yet"
+                action={
                     <Button onClick={() => router.push('/admin/templates/new')}>
-                        <Plus />
-                        New Template
-                    </Button>
-                }
-            />
-
-            {templates.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card py-16 text-center">
-                    <Layers className="size-6 text-muted-foreground" />
-                    <div className="mt-3 text-sm font-medium">No templates yet</div>
-                    <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/admin/templates/new')}>
                         <Plus />
                         New template
                     </Button>
-                </div>
-            ) : (
-                <div className={tableCard}>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Category</TableHead>
-                                <TableHead>Fields</TableHead>
-                                <TableHead>Created</TableHead>
-                                <TableHead className="w-12"></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {templates.map(template => (
-                                <TableRow
-                                    key={template.id}
-                                    className="cursor-pointer"
-                                    onClick={() => router.push(`/admin/templates/${template.id}`)}
-                                >
-                                    <TableCell>
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-medium">{template.name}</span>
-                                            {template.is_default && (
-                                                <Badge variant="secondary" className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
-                                                    Default
-                                                </Badge>
-                                            )}
-                                        </div>
-                                        {template.description && (
-                                            <div className="mt-1 text-sm text-muted-foreground line-clamp-1">
-                                                {template.description}
-                                            </div>
-                                        )}
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground capitalize">
-                                        {template.category}
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground">
-                                        {template.fields.length}
-                                    </TableCell>
-                                    <TableCell className="text-muted-foreground">
-                                        {formatDate(template.created_at)}
-                                    </TableCell>
-                                    <TableCell onClick={e => e.stopPropagation()}>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                                                    <MoreVertical className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => router.push(`/admin/templates/${template.id}`)}>
-                                                    <Edit />
-                                                    Edit
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => handleDuplicate(template)}>
-                                                    <Copy />
-                                                    Duplicate
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem
-                                                    className="text-destructive"
-                                                    disabled={template.is_default}
-                                                    onClick={() => setDeleteTarget(template)}
-                                                >
-                                                    <Trash2 />
-                                                    Delete
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </div>
-            )}
+                }
+            />
 
             <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
                 <DialogContent>

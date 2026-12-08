@@ -2,10 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, MoreVertical, Copy, Edit, Trash2, FileText } from 'lucide-react';
+import { Plus, MoreVertical, Copy, Edit, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -23,24 +21,31 @@ import {
 import { EventForm, FormStatus } from '@/types/db';
 import { createUserClient } from '@/lib/supabase/client';
 import { PageHeader } from '../../components/PageHeader';
-import { tableCard } from '../../components/styles';
+import { DataTable, Pill, RowActions, type Column } from '../../components/DataTable';
 
-const statusConfig: Record<FormStatus, { label: string; className: string }> = {
-    draft: { label: 'Draft', className: 'bg-muted text-muted-foreground ring-border' },
-    open: { label: 'Open', className: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' },
-    closed: { label: 'Closed', className: 'bg-muted text-muted-foreground ring-border' },
-};
+const statusLabel: Record<FormStatus, string> = { draft: 'Draft', open: 'Open', closed: 'Closed' };
+const statusTone: Record<FormStatus, 'green' | 'violet' | 'gray'> = { draft: 'violet', open: 'green', closed: 'gray' };
+
+function capacityOf(f: EventForm) {
+    return f.capacity ? <span className="text-muted-foreground"> / {f.capacity}</span> : null;
+}
+
+function Deadline({ date, open }: { date?: string | null; open: boolean }) {
+    if (!date) return <span className="text-muted-foreground">—</span>;
+    const d = new Date(date);
+    const days = Math.ceil((d.getTime() - Date.now()) / 864e5);
+    const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    let hint: string | null = null;
+    if (open && days >= 0) hint = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days left`;
+    return (
+        <div>
+            <div className="text-foreground">{label}</div>
+            {hint && <div className={`text-[13px] ${days <= 1 ? 'text-rose-600' : 'text-muted-foreground'}`}>{hint}</div>}
+        </div>
+    );
+}
 
 type Counts = Record<string, { total: number; confirmed: number; waitlist: number }>;
-
-function formatDate(dateString?: string | null) {
-    if (!dateString) return '—';
-    return new Date(dateString).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-    });
-}
 
 export default function FormsManager({ forms: initial, counts }: { forms: EventForm[]; counts: Counts }) {
     const [forms, setForms] = useState<EventForm[]>(initial);
@@ -68,103 +73,97 @@ export default function FormsManager({ forms: initial, counts }: { forms: EventF
         setDeleteTarget(null);
     }
 
+    const columns: Column<EventForm>[] = [
+        {
+            key: 'title',
+            header: 'Name',
+            sortValue: f => f.title.toLowerCase(),
+            cell: f => (
+                <div className="min-w-0">
+                    <div className="font-medium text-foreground">{f.title}</div>
+                    <div className="mt-0.5 text-[13px] text-muted-foreground">/forms/{f.slug}</div>
+                </div>
+            ),
+        },
+        {
+            key: 'status',
+            header: 'Status',
+            sortValue: f => f.status,
+            cell: f => <Pill tone={statusTone[f.status]}>{statusLabel[f.status]}</Pill>,
+        },
+        {
+            key: 'deadline',
+            header: 'Deadline',
+            sortValue: f => f.deadline ?? '9999',
+            cell: f => <Deadline date={f.deadline} open={f.status === 'open'} />,
+        },
+        {
+            key: 'responses',
+            header: 'Responses',
+            align: 'right',
+            sortValue: f => counts[f.id]?.total ?? 0,
+            cell: f => {
+                const c = counts[f.id] ?? { total: 0, confirmed: 0, waitlist: 0 };
+                return (
+                    <div className="tabular-nums">
+                        <div className="text-foreground">{c.total}{capacityOf(f)}</div>
+                        <div className="text-[13px] text-muted-foreground">{c.confirmed} confirmed</div>
+                    </div>
+                );
+            },
+        },
+        {
+            key: 'actions',
+            header: '',
+            className: 'w-12',
+            cell: form => (
+                <RowActions>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Form actions">
+                                <MoreVertical />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => router.push(`/admin/builder/${form.id}`)}>
+                                <Edit />
+                                Edit form
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigator.clipboard.writeText(`${window.location.origin}/forms/${form.slug}`)}>
+                                <Copy />
+                                Copy link
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                className="text-destructive"
+                                onSelect={() => setTimeout(() => setDeleteTarget(form), 0)}
+                            >
+                                <Trash2 />
+                                Delete
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </RowActions>
+            ),
+        },
+    ];
+
     return (
         <div>
-            <PageHeader
-                title="Forms"
-                actions={
+            <PageHeader title="Forms" />
+            <DataTable
+                rows={forms}
+                columns={columns}
+                searchText={f => `${f.title} ${f.slug} ${f.description ?? ''}`}
+                searchPlaceholder="Search forms…"
+                rowHref={f => `/admin/forms/${f.id}`}
+                empty="No forms yet"
+                action={
                     <Button onClick={() => router.push('/admin/forms/new')}>
-                        <Plus />
-                        New Form
-                    </Button>
-                }
-            />
-
-            {forms.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card py-16 text-center">
-                    <FileText className="size-6 text-muted-foreground" />
-                    <div className="mt-3 text-sm font-medium">No forms yet</div>
-                    <Button variant="outline" size="sm" className="mt-4" onClick={() => router.push('/admin/forms/new')}>
                         <Plus />
                         New form
                     </Button>
-                </div>
-            ) : (
-                <div className={tableCard}>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Title</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead>Deadline</TableHead>
-                                <TableHead>Responses</TableHead>
-                                <TableHead className="w-12"></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {forms.map(form => {
-                                const c = counts[form.id] ?? { total: 0, confirmed: 0, waitlist: 0 };
-                                return (
-                                    <TableRow
-                                        key={form.id}
-                                        className="cursor-pointer"
-                                        onClick={() => router.push(`/admin/forms/${form.id}`)}
-                                    >
-                                        <TableCell>
-                                            <div className="font-medium">{form.title}</div>
-                                            {form.description && (
-                                                <div className="mt-1 text-sm text-muted-foreground line-clamp-1">
-                                                    {form.description}
-                                                </div>
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge
-                                                variant="outline"
-                                                className={`rounded-full border-0 font-medium ring-1 ring-inset ${statusConfig[form.status].className}`}
-                                            >
-                                                {statusConfig[form.status].label}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="text-muted-foreground">
-                                            {formatDate(form.deadline)}
-                                        </TableCell>
-                                        <TableCell className="text-muted-foreground">
-                                            {c.total}
-                                        </TableCell>
-                                        <TableCell onClick={e => e.stopPropagation()}>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                                                        <MoreVertical className="h-4 w-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={() => router.push(`/admin/builder/${form.id}`)}>
-                                                        <Edit />
-                                                        Edit Form
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => navigator.clipboard.writeText(`${window.location.origin}/forms/${form.slug}`)}>
-                                                        <Copy />
-                                                        Copy Link
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className="text-destructive"
-                                                        onSelect={() => setTimeout(() => setDeleteTarget(form), 0)}
-                                                    >
-                                                        <Trash2 />
-                                                        Delete
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </TableCell>
-                                    </TableRow>
-                                );
-                            })}
-                        </TableBody>
-                    </Table>
-                </div>
-            )}
+                }
+            />
 
             <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
                 <DialogContent>
